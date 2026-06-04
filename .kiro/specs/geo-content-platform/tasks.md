@@ -1,0 +1,506 @@
+# Implementation Plan: Geo Content Platform
+
+## Overview
+
+Incremental build-and-verify approach. Each major group ends with a Docker Compose checkpoint so the local environment can be started, manually tested, and confirmed before moving on. Infrastructure services are added to `docker-compose.yml` as soon as the code that depends on them is ready.
+
+## Tasks
+
+- [ ] 1. Monorepo structure and shared tooling
+  - Create root `package.json` with workspaces: `apps/mobile`, `apps/api`, `apps/admin`, `packages/graphql-schema`
+  - Add root `.eslintrc`, `tsconfig.base.json`, `.prettierrc`, `.env.example`
+  - Add `.env.example` documenting all required environment variables with descriptions
+  - _Requirements: 11.8_
+
+- [ ] 2. GraphQL schema package
+  - [ ] 2.1 Create `packages/graphql-schema` with the full schema from the design document
+    - Write `schema.graphql` with all types, inputs, enums, queries, mutations, and `@auth` directive
+    - Include `UserProfile`, `Pin`, `MapPin`, `PinCluster`, `MediaAsset`, `ContentCategory`, `PinContent`, `LocationSearchResult`, and all input/payload types
+    - _Requirements: 6.1, 6.2, 6.3, 6.6, 6.7_
+  - [ ]* 2.2 Write contract validation unit tests for input types
+    - Test coordinate range validation, limit bounds, bio length, text content length
+    - _Requirements: 6.5_
+
+- [ ] 3. Backend API scaffold and Docker Compose baseline
+  - [ ] 3.1 Scaffold `apps/api` as a Node.js + TypeScript project
+    - Initialise with `package.json`, `tsconfig.json`, `src/index.ts`
+    - Add Apollo Server, `graphql`, `@graphql-tools/schema` dependencies
+    - Add `GET /healthz` and `GET /readyz` endpoints
+    - Serve Apollo Sandbox only in development
+    - Load GraphQL schema from `packages/graphql-schema`
+    - Add startup check that halts with a clear error if required env vars are missing
+    - _Requirements: 6.1, 11.9_
+  - [ ] 3.2 Create initial `docker-compose.yml` with the API service
+    - Add `api` service using a `Dockerfile` in `apps/api` with hot-reload via `ts-node-dev` or `nodemon`
+    - Expose API on documented local port (e.g. `4000`)
+    - Add `healthcheck` pointing to `/healthz`
+    - _Requirements: 11.1, 11.5, 11.6_
+
+- [ ] 4. Checkpoint — API baseline
+  - Run `docker compose up api` and verify:
+    - API container starts and passes health check
+    - `GET http://localhost:4000/healthz` returns 200
+    - Apollo Sandbox is accessible at `http://localhost:4000/graphql`
+  - _Requirements: 11.1, 11.5_
+
+- [ ] 5. PostgreSQL + PostGIS and database migrations
+  - [ ] 5.1 Add `postgres` service to `docker-compose.yml`
+    - Use `postgis/postgis` image
+    - Mount named volume for persistence
+    - Expose on documented local port (e.g. `5432`)
+    - _Requirements: 7.2, 11.2_
+  - [ ] 5.2 Set up migration tooling in `apps/api`
+    - Add `node-pg-migrate` or `db-migrate` with a `migrations/` directory
+    - Write migration 001: enable `postgis`, `citext`, `pgcrypto` extensions
+    - Write migration 002: create `user_profile` table with all columns including `bio`
+    - Write migration 003: create `content_category` table
+    - Write migration 004: create `media_asset` table
+    - Write migration 005: add `avatar_media_asset_id` FK on `user_profile`
+    - Write migration 006: create `pin` table with `geography(Point,4326)` column and all indexes
+    - Write migration 007: create `pin_content` table with constraints and indexes
+    - Write migration 008: create `upload_session` table
+    - Write seed file with initial content categories (Images, Audio, Video, Text, Recipes)
+    - _Requirements: 7.8, 9.1, 9.2, 9.3_
+  - [ ] 5.3 Add migration runner to API startup and Docker Compose entrypoint
+    - Run migrations automatically on `docker compose up`
+    - Seed categories on first run
+    - _Requirements: 11.4_
+  - [ ]* 5.4 Write property tests for database constraints
+    - Test that `pin_content` kind/media constraints are enforced
+    - Test that bio length constraint is enforced
+    - _Requirements: 9.5_
+
+- [ ] 6. Checkpoint — Database
+  - Run `docker compose up api postgres` and verify:
+    - Migrations run automatically on startup
+    - Seed categories are present (`SELECT * FROM content_category;`)
+    - PostGIS extension is active (`SELECT PostGIS_Version();`)
+  - _Requirements: 11.4_
+
+- [ ] 7. Redis cache service
+  - [ ] 7.1 Add `redis` service to `docker-compose.yml`
+    - Use official `redis:7-alpine` image
+    - Expose on documented local port (e.g. `6379`)
+    - _Requirements: 11.2_
+  - [ ] 7.2 Add Redis client to `apps/api`
+    - Add `ioredis` dependency with connection config from env vars
+    - Write `src/cache/redis.ts` cache helper with `get`, `set`, `del`, `invalidatePattern`
+    - _Requirements: 6.4_
+  - [ ]* 7.3 Write unit tests for cache helper
+    - Test get/set/del and TTL expiry behaviour
+
+- [ ] 8. MinIO object storage service
+  - [ ] 8.1 Add `minio` service to `docker-compose.yml`
+    - Use `minio/minio` image with `server /data --console-address :9001`
+    - Expose API on port `9000` and console on port `9001`
+    - Mount named volume for media persistence
+    - _Requirements: 7.3, 11.2, 11.7_
+  - [ ] 8.2 Add MinIO/S3 client to `apps/api`
+    - Add `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` dependencies
+    - Write `src/storage/s3.ts` with `generatePresignedPutUrl`, `generatePresignedGetUrl`, `objectExists`, `deleteObject`
+    - Create required buckets on startup if they do not exist
+    - _Requirements: 7.3_
+  - [ ]* 8.3 Write unit tests for storage helper
+    - Test URL generation and object existence check
+
+- [ ] 9. Checkpoint — Infrastructure services
+  - Run `docker compose up` and verify:
+    - All services start: api, postgres, redis, minio
+    - MinIO console accessible at `http://localhost:9001`
+    - API connects to postgres and redis without errors in logs
+  - _Requirements: 11.1, 11.2, 11.7_
+
+- [ ] 10. OIDC identity service
+  - [ ] 10.1 Add Keycloak service to `docker-compose.yml`
+    - Use `quay.io/keycloak/keycloak` image in development mode
+    - Expose on documented local port (e.g. `8080`)
+    - Mount realm import JSON for automatic realm/client provisioning on startup
+    - _Requirements: 11.3_
+  - [ ] 10.2 Create Keycloak realm config file
+    - Define realm, client IDs for mobile app and API
+    - Configure social provider stubs (Google, Facebook, Apple) for local testing
+    - Create a test user with known credentials for local development
+    - _Requirements: 1.1, 1.2, 1.3, 1.4_
+  - [ ] 10.3 Add JWT validation middleware to `apps/api`
+    - Add `jwks-rsa` and `jsonwebtoken` dependencies
+    - Write `src/auth/jwt.ts` that validates JWT signature, issuer, audience, and expiry against Keycloak JWKS endpoint
+    - Attach decoded user context to GraphQL resolver context
+    - Implement lazy `user_profile` creation from JWT `sub` on first authenticated request
+    - _Requirements: 1.7, 6.3_
+  - [ ]* 10.4 Write unit tests for JWT middleware
+    - Test valid token, expired token, wrong issuer, and missing token cases
+    - _Requirements: 1.6_
+
+- [ ] 11. Checkpoint — Authentication
+  - Run `docker compose up` and verify:
+    - Keycloak admin console accessible at `http://localhost:8080`
+    - Test user can sign in via Keycloak login page
+    - API rejects requests without a valid JWT with a 401-equivalent GraphQL error
+    - Authenticated request to `{ me { id username } }` returns a created profile
+  - _Requirements: 1.1, 1.7_
+
+- [ ] 12. Geocoding fixture service
+  - [ ] 12.1 Add geocoding adapter to `apps/api`
+    - Write `src/geocoding/adapter.ts` with `searchLocations(query, proximity, limit)` interface
+    - Implement `LocalFixtureAdapter` that reads from a JSON fixture file — no external network needed for local/test runs
+    - Implement `NominatimAdapter` for production use, selectable via env var
+    - _Requirements: 6.6, 7.7, 11.10_
+  - [ ] 12.2 Write geocoding fixture JSON with at least 20 sample locations
+    - Include locations from different continents to support realistic local testing
+    - _Requirements: 11.10_
+  - [ ]* 12.3 Write unit tests for geocoding adapters
+    - Test fixture adapter returns expected results
+    - Test query trimming and minimum length validation
+
+- [ ] 13. Core GraphQL resolvers — bootstrap and categories
+  - [ ] 13.1 Implement `me` query resolver
+    - Look up `user_profile` by JWT `sub`, lazily create if missing
+    - Return `id`, `username`, `displayName`, `bio`, `avatarUrl`, `createdAt`
+    - _Requirements: 6.3, 13.9_
+  - [ ] 13.2 Implement `categories` query resolver
+    - Query `content_category` ordered by `sort_order`, then `name`
+    - Filter inactive categories unless user has admin role
+    - _Requirements: 9.1, 9.2_
+  - [ ] 13.3 Implement `ViewerBootstrap` operation (combined `me` + `categories`)
+    - Ensure both fields batch efficiently in a single resolver pass
+    - _Requirements: 6.4_
+  - [ ]* 13.4 Write integration tests for bootstrap resolvers
+    - Test `me` lazy creation, `categories` filter by active status
+
+- [ ] 14. Checkpoint — Bootstrap flow
+  - Run `docker compose up` and verify:
+    - Authenticated `ViewerBootstrap` query returns profile and category list
+    - Categories from seed data appear in the response
+    - Unauthenticated request returns a GraphQL auth error
+
+- [ ] 15. React Native app scaffold
+  - [ ] 15.1 Bootstrap `apps/mobile` with React Native (bare workflow)
+    - Initialise with `react-native init` or `npx @react-native-community/cli init`
+    - Add `tsconfig.json` extending `tsconfig.base.json`
+    - Configure Metro bundler with monorepo path resolution
+    - _Requirements: 8.1_
+  - [ ] 15.2 Add core navigation and screen structure
+    - Add `@react-navigation/native`, `@react-navigation/stack`, `@react-navigation/bottom-tabs`
+    - Create screen stubs: `AuthScreen`, `MapScreen`, `PinDetailScreen`, `ProfileScreen`, `MyPinsScreen`, `EditProfileScreen`
+    - Wire navigation so app launches to `AuthScreen` if unauthenticated, `MapScreen` if authenticated
+    - _Requirements: 2.4, 8.4_
+  - [ ] 15.3 Add Apollo Client with GraphQL codegen
+    - Add `@apollo/client`, `graphql`
+    - Add `@graphql-codegen/cli` pointing at `packages/graphql-schema`
+    - Generate typed hooks for all named operations from the design's frontend operation map
+    - Configure client with local API URL from env
+    - _Requirements: 6.1_
+  - [ ] 15.4 Add mobile app Dockerfile and service to `docker-compose.yml`
+    - Create `apps/mobile/Dockerfile` that runs Metro bundler
+    - Add `mobile` service to `docker-compose.yml` with hot-reload volume mount
+    - Expose Metro bundler port (e.g. `8081`)
+    - _Requirements: 11.1, 11.2, 11.6_
+
+- [ ] 16. Checkpoint — React Native app starts
+  - Run `docker compose up mobile` and verify:
+    - Metro bundler starts and is accessible at `http://localhost:8081`
+    - App loads in simulator/device and shows auth screen
+    - No TypeScript or import errors in logs
+  - _Requirements: 11.1, 11.5_
+
+- [ ] 17. Authentication screens
+  - [ ] 17.1 Implement OIDC sign-in flow in the mobile app
+    - Add `react-native-app-auth` for OIDC/OAuth2 with Keycloak
+    - Implement email/password sign-in via OIDC authorization code flow
+    - Store access token and refresh token using `react-native-keychain` or `expo-secure-store`
+    - _Requirements: 1.1, 1.7_
+  - [ ] 17.2 Add social sign-on buttons (Google, Facebook, Apple)
+    - Wire each to OIDC provider social login flows via Keycloak
+    - _Requirements: 1.2, 1.3, 1.4_
+  - [ ] 17.3 Implement post-authentication bootstrap
+    - After successful sign-in, run `ViewerBootstrap` query
+    - On success navigate to `MapScreen` as the default landing screen
+    - Cache profile and categories in Apollo Client normalized cache
+    - _Requirements: 1.5, 1.7_
+  - [ ]* 17.4 Write unit tests for auth token storage and retrieval
+    - Test secure storage write/read and token expiry handling
+
+- [ ] 18. Checkpoint — Sign-in to map
+  - Start full `docker compose up` and verify:
+    - User can sign in with test credentials via OIDC flow
+    - After sign-in, app navigates directly to `MapScreen`
+    - `ViewerBootstrap` query returns profile and categories
+
+- [ ] 19. Map screen — initial load with user location
+  - [ ] 19.1 Add MapLibre GL map to `MapScreen`
+    - Add `@maplibre/maplibre-react-native`
+    - Display OpenStreetMap tile layer (no API key required)
+    - Render full-screen map as the primary UI
+    - _Requirements: 2.4, 8.7_
+  - [ ] 19.2 Implement GPS location request and map centering
+    - Request location permission using `react-native-permissions`
+    - On permission granted, get current GPS coordinates and center map at zoom level 14
+    - On permission denied, fall back to world view and show optional banner
+    - Cache last known location for instant centering on subsequent opens
+    - _Requirements: 2.1, 2.2, 2.3, 8.6_
+  - [ ] 19.3 Add map controls
+    - Add zoom in / zoom out buttons and a "re-center on my location" button
+    - _Requirements: 2.5_
+  - [ ]* 19.4 Write unit tests for location permission handling
+    - Test granted, denied, and unavailable scenarios and correct fallback behaviour
+    - _Requirements: 2.3_
+
+- [ ] 20. Map screen — pins query and marker rendering
+  - [ ] 20.1 Implement `pinsInBounds` resolver
+    - Write PostGIS bounds query with visibility, category, content kind, and creator filters
+    - Apply cursor pagination and soft-delete exclusion
+    - Cache result in Redis by quantized key with short TTL
+    - _Requirements: 6.1, 5.2, 5.4_
+  - [ ] 20.2 Implement `MapPins` query in mobile app
+    - Debounce viewport change events ~250ms
+    - Quantize bounds before querying
+    - Render `MapPin` markers and `PinCluster` circles on the map
+    - _Requirements: 2.7, 5.6_
+  - [ ]* 20.3 Write property test for `pinsInBounds` resolver
+    - For any valid bounds and filter combination, all returned pins must lie within the bounds and match the active filters
+    - _Requirements: 5.2, 5.3, 5.4_
+
+- [ ] 21. Checkpoint — Map with pins
+  - Run `docker compose up` and verify:
+    - Map loads centered on GPS location (or default fallback)
+    - Seed pins appear as markers on the map
+    - Markers cluster at low zoom levels
+
+- [ ] 22. Location search
+  - [ ] 22.1 Implement `searchLocations` resolver
+    - Wire to geocoding adapter (`LocalFixtureAdapter` in local env)
+    - Validate query length and limit
+    - Pass user proximity hint when provided
+    - _Requirements: 6.6, 2.6_
+  - [ ] 22.2 Implement location search UI in `MapScreen`
+    - Add search bar with debounced input (~300ms)
+    - Show results dropdown from `SearchLocations` query
+    - On selection, animate map to result coordinate or fit to result bounds
+    - Show temporary highlight marker at searched location
+    - Add clear (X) button and search history (last 5 searches)
+    - _Requirements: 2.5, 2.6_
+  - [ ]* 22.3 Write unit tests for search input validation
+    - Test trimming, minimum 2-character requirement, limit bounds
+    - _Requirements: 6.5_
+
+- [ ] 23. Pin filtering
+  - [ ] 23.1 Implement filter panel UI in `MapScreen`
+    - Add filter icon button that opens a bottom sheet
+    - Render category multi-select chips (from `ViewerBootstrap` cache)
+    - Render content type chips (IMAGE, AUDIO, VIDEO, TEXT)
+    - Render "My Pins only" toggle
+    - Apply all filters in one `MapPins` query on panel close
+    - Show active filter badge on filter icon when any filter is active
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
+  - [ ] 23.2 Add `creatorId` filter support to `pinsInBounds` resolver
+    - Enforce that `creatorId` must match authenticated user unless admin
+    - Include `creatorId` in Redis cache key
+    - _Requirements: 5.1_
+  - [ ] 23.3 Implement "Reset filters" control
+    - Single tap clears all active filters and reloads unfiltered viewport
+    - _Requirements: 5.11_
+  - [ ]* 23.4 Write property test for filter combinations
+    - For any combination of category, content kind, and creator filters, all returned pins must satisfy every active filter
+    - _Requirements: 5.7_
+
+- [ ] 24. Checkpoint — Filtering
+  - Run `docker compose up` and verify:
+    - Filter panel opens and shows categories from seed data
+    - Selecting a content type filter shows only matching pins
+    - "My Pins only" shows only pins created by the signed-in user
+    - Active filter badge appears on the filter icon
+
+- [ ] 25. Pin detail view
+  - [ ] 25.1 Implement `pin` query resolver
+    - Load pin with contents, creator, category, and media metadata
+    - Enforce visibility rules (private pins only to creator/admin)
+    - Sign media URLs at resolver time
+    - Cache detail projection in Redis with short TTL
+    - _Requirements: 4.1, 4.2_
+  - [ ] 25.2 Implement `PinDetail` screen in mobile app
+    - Show title, category, creator username, avatar, bio snippet, and creation date
+    - Render content items in sort order
+    - Image viewer with pan/zoom controls
+    - Audio player with play/pause/seek controls
+    - Video player with play/pause/seek controls
+    - Text content in readable format with category indication
+    - Make creator name/avatar tappable to navigate to `ProfileScreen`
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
+  - [ ]* 25.3 Write unit tests for visibility authorization in `pin` resolver
+    - Test public pin visible to all, private pin only to creator and admin
+    - _Requirements: 12.4_
+
+- [ ] 26. Content creation — text pin
+  - [ ] 26.1 Add plus (+) button to `MapScreen`
+    - Prominent FAB button that opens pin placement mode
+    - Allow user to tap map to choose a coordinate for the new pin
+    - _Requirements: 2.9, 2.10, 3.1_
+  - [ ] 26.2 Implement `CreatePin` mutation resolver
+    - Validate category exists and is active
+    - Validate content array (at least one item, text ≤ 1000 chars)
+    - Insert pin and pin_content rows in one transaction
+    - Invalidate affected viewport cache keys in Redis
+    - _Requirements: 3.7, 3.8, 6.2_
+  - [ ] 26.3 Implement text-only pin creation UI
+    - Show upload sheet with title, category selector, and text input
+    - Validate input client-side before sending `CreatePin` mutation
+    - Show optimistic draft pin on map, replace with server pin on response
+    - _Requirements: 3.1, 3.2, 3.6, 3.7_
+  - [ ]* 26.4 Write property test for `CreatePin` resolver
+    - For any valid pin input, the created pin must be retrievable via `pin(id)` with matching data
+    - _Requirements: 3.8_
+
+- [ ] 27. Checkpoint — Text pin creation
+  - Run `docker compose up` and verify:
+    - Plus button is visible on map
+    - User can place a pin and submit a text note
+    - New pin appears on map immediately after creation
+
+- [ ] 28. Content creation — media upload
+  - [ ] 28.1 Implement `requestMediaUpload` resolver
+    - Validate content type and byte size against allowed limits
+    - Check upload rate limit via Redis
+    - Insert `media_asset` and `upload_session` rows
+    - Return short-lived signed PUT URL from MinIO
+    - _Requirements: 3.3, 3.4, 3.5_
+  - [ ] 28.2 Implement `completeMediaUpload` resolver
+    - Verify object exists in MinIO
+    - Validate checksum when provided
+    - Mark `media_asset` as `UPLOADED`
+    - Expire upload session cache
+    - _Requirements: 3.3, 3.4, 3.5_
+  - [ ] 28.3 Implement media upload UI in mobile app
+    - Add camera, photo library, and file picker using `react-native-image-picker`
+    - Show upload progress bar during direct-to-MinIO PUT
+    - Handle network interruptions with retry using idempotency key
+    - Show clear error messages for files exceeding size limits
+    - After `completeMediaUpload` succeeds, wire `mediaAssetId` into `CreatePin`
+    - _Requirements: 3.3, 3.4, 3.5, 3.9, 3.10, 8.3_
+  - [ ]* 28.4 Write property test for media upload lifecycle
+    - For any valid media upload, status must transition UPLOAD_REQUESTED → UPLOADED after `completeMediaUpload`
+    - _Requirements: 3.3_
+
+- [ ] 29. Checkpoint — Media pin creation
+  - Run `docker compose up` and verify:
+    - User can select an image from photo library and create a pin
+    - Upload progress bar is visible during upload
+    - Pin with image thumbnail appears on map after creation
+    - Uploaded file visible in MinIO console at `http://localhost:9001`
+
+- [ ] 30. Edit and delete pins
+  - [ ] 30.1 Implement `updatePin` mutation resolver
+    - Authorize owner or admin
+    - Update pin and content rows in a transaction
+    - Mark replaced media as cleanup-pending
+    - Invalidate relevant Redis cache keys
+    - _Requirements: 6.7_
+  - [ ] 30.2 Implement `deletePin` mutation resolver
+    - Soft delete: set `pin.deleted_at`
+    - Mark unreferenced media as cleanup-pending
+    - Invalidate Redis cache keys
+    - Return `deletedPinId` only
+    - _Requirements: 6.7, 12.4, 12.5_
+  - [ ] 30.3 Implement `MyPins` screen
+    - Use `myPins` query with cursor pagination
+    - Show pin grid with thumbnail, title, category, visibility badge
+    - Add edit and delete actions per pin
+    - _Requirements: 6.7_
+  - [ ] 30.4 Implement edit pin UI
+    - Edit sheet pre-filled with current pin data
+    - Support metadata edits (title, category, visibility) and content replacement
+    - Send only changed fields in `UpdatePin` mutation
+    - _Requirements: 6.7_
+  - [ ]* 30.5 Write property test for soft delete
+    - For any deleted pin, it must not appear in `pinsInBounds` or `myPins` results for non-admin users
+    - _Requirements: 12.4_
+
+- [ ] 31. User profile and bio
+  - [ ] 31.1 Implement `updateMyProfile` resolver
+    - Validate unique username, bio ≤ 500 chars, avatar ownership
+    - Update `user_profile` row
+    - _Requirements: 14.1, 14.2, 14.3_
+  - [ ] 31.2 Implement `ProfileScreen` in mobile app
+    - Show avatar, username, display name, bio, and pin grid
+    - Load profile data via `ViewerProfile` operation (reuse `me` for own profile)
+    - Load pin list separately for progressive rendering
+    - Show "Edit profile" button on own profile; hide on other users' profiles
+    - Show "Show on map" button on other users' profiles
+    - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.9, 13.10, 14.4, 14.5_
+  - [ ] 31.3 Implement `EditProfileScreen`
+    - Fields: username, display name, bio (with 500-char counter), avatar picker
+    - Submit via `UpdateMyProfile` mutation
+    - Reflect changes immediately on profile screen
+    - _Requirements: 14.1, 14.6_
+  - [ ] 31.4 Wire creator tap in `PinDetailScreen` to `ProfileScreen`
+    - Tapping creator name or avatar navigates to `ProfileScreen` with that user's ID
+    - _Requirements: 4.7_
+  - [ ] 31.5 Implement "Show on map" on `ProfileScreen`
+    - Navigates to `MapScreen` and sets `creatorId` filter to profile user's ID
+    - Active filter badge shows "Pins by @username"
+    - _Requirements: 4.8, 4.9, 4.10_
+  - [ ]* 31.6 Write property test for bio validation
+    - For any bio string exceeding 500 characters, `updateMyProfile` must return a validation error
+    - _Requirements: 14.3_
+
+- [ ] 32. Checkpoint — Profiles and author flow
+  - Run `docker compose up` and verify:
+    - User can edit their bio and see it on their profile
+    - Tapping a creator on a pin detail navigates to their profile showing their bio
+    - "Show on map" from a profile filters the map to that creator's pins
+    - "My Pins only" toggle in filter panel shows only the signed-in user's pins
+
+- [ ] 33. Category management (admin)
+  - [ ] 33.1 Implement `createCategory` and `updateCategory` mutation resolvers
+    - Enforce admin role claim from JWT
+    - Validate slug uniqueness, required fields
+    - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
+  - [ ] 33.2 Scaffold `apps/admin` as a minimal React web app
+    - Initialise with Vite + React + TypeScript
+    - Add Apollo Client pointing at local API
+    - Add `AdminCategoryList`, `CreateCategory`, `UpdateCategory` screens
+    - _Requirements: 9.4_
+  - [ ] 33.3 Add `admin` service to `docker-compose.yml`
+    - Expose on documented local port (e.g. `3001`)
+    - Hot-reload via Vite dev server
+    - _Requirements: 11.2, 11.5, 11.6_
+  - [ ]* 33.4 Write integration tests for category admin operations
+    - Test create, update, deactivate, and backward compatibility with existing pins
+
+- [ ] 34. Checkpoint — Admin and categories
+  - Run `docker compose up` and verify:
+    - Admin console accessible at `http://localhost:3001`
+    - Admin user can create a new category via the console
+    - New category appears immediately in the mobile app filter panel
+
+- [ ] 35. Security hardening
+  - [ ] 35.1 Add input validation and sanitization middleware to `apps/api`
+    - Add `zod` or `joi` for all GraphQL input validation
+    - Sanitize all string inputs to prevent XSS/injection
+    - _Requirements: 12.3_
+  - [ ] 35.2 Add HTTPS/TLS configuration
+    - Configure TLS termination via reverse proxy (nginx) in `docker-compose.yml`
+    - Add `nginx` service with self-signed cert for local HTTPS testing
+    - _Requirements: 12.1_
+  - [ ] 35.3 Enforce authorization on all mutations
+    - Audit every resolver for correct `@auth` directive application
+    - Verify users can only modify their own content (pins, profile, media)
+    - _Requirements: 12.4_
+  - [ ]* 35.4 Write property tests for authorization rules
+    - For any pin, only the creator or an admin should be able to update or delete it
+    - _Requirements: 12.4_
+
+- [ ] 36. Final checkpoint — Full local environment
+  - Run `docker compose up` and verify the complete stack:
+    - All services start: api, postgres, redis, minio, keycloak, mobile, admin, nginx
+    - User can sign in, open on the map, search for a location, place a pin with media, filter by content type, view a creator profile, and delete their own pin
+    - All services expose documented ports and admin consoles are accessible
+    - Hot-reload works for both mobile and API after a source code change
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7_
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for a faster MVP
+- Manual checkpoint tasks describe what to verify by running `docker compose up` — they are not automated steps
+- Each task references specific requirements for traceability
+- The geocoding adapter defaults to local fixtures so no external network access is needed during development or testing
+- Property tests validate universal correctness properties across many generated inputs; unit tests validate specific examples and edge cases
