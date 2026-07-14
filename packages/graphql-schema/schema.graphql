@@ -1,0 +1,557 @@
+# Geo Content Platform GraphQL Schema
+# Version: 0.1.0
+# 
+# This schema defines the API contract between the React Native mobile app,
+# admin console, and the GraphQL backend service.
+
+# ============================================================================
+# Scalars
+# ============================================================================
+
+"""
+ISO-8601 UTC timestamp string
+"""
+scalar DateTime
+
+"""
+Absolute URL string
+"""
+scalar URL
+
+# ============================================================================
+# Directives
+# ============================================================================
+
+"""
+Authorization directive for field-level access control
+"""
+directive @auth(requires: AuthRole = USER) on FIELD_DEFINITION
+
+# ============================================================================
+# Enums
+# ============================================================================
+
+"""
+User authorization roles
+"""
+enum AuthRole {
+  USER
+  ADMIN
+}
+
+"""
+Content types that can be attached to pins
+"""
+enum ContentKind {
+  IMAGE
+  AUDIO
+  VIDEO
+  TEXT
+}
+
+"""
+Media asset types for uploaded files
+"""
+enum MediaKind {
+  IMAGE
+  AUDIO
+  VIDEO
+}
+
+"""
+Media asset processing status
+"""
+enum MediaStatus {
+  UPLOAD_REQUESTED
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+"""
+Pin visibility settings
+"""
+enum PinVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+"""
+Sort order for pin queries
+"""
+enum PinSort {
+  NEWEST
+  OLDEST
+  NEAREST
+}
+
+# ============================================================================
+# Common Types
+# ============================================================================
+
+"""
+Pagination metadata
+"""
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+"""
+Pin edge for cursor pagination
+"""
+type PinEdge {
+  cursor: String!
+  node: Pin!
+}
+
+"""
+Paginated pin connection
+"""
+type PinConnection {
+  edges: [PinEdge!]!
+  pageInfo: PageInfo!
+}
+
+# ============================================================================
+# Geographic Types
+# ============================================================================
+
+"""
+WGS84 latitude/longitude coordinate
+"""
+type GeoPoint {
+  latitude: Float!
+  longitude: Float!
+}
+
+"""
+Geographic bounding box
+"""
+type GeoBounds {
+  north: Float!
+  east: Float!
+  south: Float!
+  west: Float!
+}
+
+"""
+Input for WGS84 coordinate
+"""
+input GeoPointInput {
+  latitude: Float!
+  longitude: Float!
+}
+
+"""
+Input for geographic bounding box
+"""
+input GeoBoundsInput {
+  north: Float!
+  east: Float!
+  south: Float!
+  west: Float!
+}
+
+# ============================================================================
+# User Profile Types
+# ============================================================================
+
+"""
+User profile information
+"""
+type UserProfile {
+  id: ID!
+  username: String!
+  displayName: String
+  bio: String
+  avatarUrl: URL
+  createdAt: DateTime!
+}
+
+"""
+Input for updating user profile
+"""
+input UpdateMyProfileInput {
+  username: String
+  displayName: String
+  bio: String
+  avatarMediaId: ID
+}
+
+# ============================================================================
+# Location Search Types
+# ============================================================================
+
+"""
+Location search result from geocoding service
+"""
+type LocationSearchResult {
+  id: ID!
+  label: String!
+  coordinate: GeoPoint!
+  bounds: GeoBounds
+  source: String!
+}
+
+"""
+Input for location search query
+"""
+input LocationSearchInput {
+  query: String!
+  proximity: GeoPointInput
+  limit: Int = 10
+}
+
+# ============================================================================
+# Content Category Types
+# ============================================================================
+
+"""
+Content category for organizing pins
+"""
+type ContentCategory {
+  id: ID!
+  slug: String!
+  name: String!
+  description: String
+  color: String!
+  icon: String
+  isActive: Boolean!
+  sortOrder: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+Input for creating a new category (admin only)
+"""
+input CreateCategoryInput {
+  slug: String!
+  name: String!
+  description: String
+  color: String!
+  icon: String
+  sortOrder: Int
+}
+
+"""
+Input for updating a category (admin only)
+"""
+input UpdateCategoryInput {
+  id: ID!
+  name: String
+  description: String
+  color: String
+  icon: String
+  isActive: Boolean
+  sortOrder: Int
+}
+
+# ============================================================================
+# Media Asset Types
+# ============================================================================
+
+"""
+Uploaded media asset with signed URLs
+"""
+type MediaAsset {
+  id: ID!
+  owner: UserProfile!
+  kind: MediaKind!
+  status: MediaStatus!
+  contentType: String!
+  byteSize: Int!
+  width: Int
+  height: Int
+  durationMs: Int
+  originalUrl(expiresInSeconds: Int = 900): URL
+  thumbnailUrl(expiresInSeconds: Int = 900): URL
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+# ============================================================================
+# Pin Content Types
+# ============================================================================
+
+"""
+Individual content item attached to a pin
+"""
+type PinContent {
+  id: ID!
+  kind: ContentKind!
+  text: String
+  media: MediaAsset
+  caption: String
+  sortOrder: Int!
+  createdAt: DateTime!
+}
+
+# ============================================================================
+# Pin Types
+# ============================================================================
+
+"""
+Full pin with all content and metadata
+"""
+type Pin {
+  id: ID!
+  coordinate: GeoPoint!
+  title: String
+  category: ContentCategory!
+  creator: UserProfile!
+  visibility: PinVisibility!
+  contents: [PinContent!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+Lightweight pin for map rendering
+"""
+type MapPin {
+  id: ID!
+  coordinate: GeoPoint!
+  category: ContentCategory!
+  creator: UserProfile!
+  primaryContentKind: ContentKind!
+  thumbnailUrl: URL
+  createdAt: DateTime!
+}
+
+"""
+Clustered pins for efficient map rendering
+"""
+type PinCluster {
+  id: ID!
+  coordinate: GeoPoint!
+  count: Int!
+  categoryIds: [ID!]!
+}
+
+"""
+Result type for pins in bounds query
+"""
+type PinsInBoundsResult {
+  pins: [MapPin!]!
+  clusters: [PinCluster!]!
+  pageInfo: PageInfo!
+}
+
+# ============================================================================
+# Pin Query Inputs
+# ============================================================================
+
+"""
+Input for querying pins within geographic bounds
+"""
+input PinsInBoundsInput {
+  bounds: GeoBoundsInput!
+  zoom: Int!
+  categoryIds: [ID!]
+  contentKinds: [ContentKind!]
+  creatorId: ID
+  after: String
+  limit: Int = 250
+  sort: PinSort = NEWEST
+  includeClusters: Boolean = true
+}
+
+"""
+Input for querying user's own pins
+"""
+input MyPinsInput {
+  categoryIds: [ID!]
+  visibility: PinVisibility
+  after: String
+  limit: Int = 50
+}
+
+# ============================================================================
+# Media Upload Types
+# ============================================================================
+
+"""
+Input for requesting media upload URL
+"""
+input RequestMediaUploadInput {
+  kind: MediaKind!
+  fileName: String!
+  contentType: String!
+  byteSize: Int!
+  checksumSha256: String
+}
+
+"""
+Response with signed upload URL and metadata
+"""
+type RequestedUpload {
+  mediaAsset: MediaAsset!
+  uploadUrl: URL!
+  uploadHeaders: [UploadHeader!]!
+  expiresAt: DateTime!
+  maxByteSize: Int!
+}
+
+"""
+HTTP header for upload request
+"""
+type UploadHeader {
+  name: String!
+  value: String!
+}
+
+"""
+Input for completing media upload
+"""
+input CompleteMediaUploadInput {
+  mediaAssetId: ID!
+  checksumSha256: String
+}
+
+# ============================================================================
+# Pin Mutation Inputs
+# ============================================================================
+
+"""
+Input for creating pin content
+"""
+input CreatePinContentInput {
+  kind: ContentKind!
+  text: String
+  mediaAssetId: ID
+  caption: String
+  sortOrder: Int = 0
+}
+
+"""
+Input for creating a new pin
+"""
+input CreatePinInput {
+  coordinate: GeoPointInput!
+  categoryId: ID!
+  title: String
+  visibility: PinVisibility = PUBLIC
+  contents: [CreatePinContentInput!]!
+}
+
+"""
+Input for updating pin content
+"""
+input UpdatePinContentInput {
+  id: ID
+  kind: ContentKind!
+  text: String
+  mediaAssetId: ID
+  caption: String
+  sortOrder: Int = 0
+}
+
+"""
+Input for updating a pin
+"""
+input UpdatePinInput {
+  id: ID!
+  coordinate: GeoPointInput
+  title: String
+  categoryId: ID
+  visibility: PinVisibility
+  contents: [UpdatePinContentInput!]
+}
+
+"""
+Response payload for pin deletion
+"""
+type DeletePinPayload {
+  deletedPinId: ID!
+}
+
+# ============================================================================
+# Root Query Type
+# ============================================================================
+
+type Query {
+  """
+  Get current user's profile (lazily created from JWT on first call)
+  """
+  me: UserProfile @auth
+
+  """
+  Search for locations by name or address
+  """
+  searchLocations(input: LocationSearchInput!): [LocationSearchResult!]! @auth
+
+  """
+  Get all content categories
+  """
+  categories(includeInactive: Boolean = false): [ContentCategory!]! @auth
+
+  """
+  Query pins within geographic bounds with optional filters
+  """
+  pinsInBounds(input: PinsInBoundsInput!): PinsInBoundsResult! @auth
+
+  """
+  Get full pin details by ID
+  """
+  pin(id: ID!): Pin @auth
+
+  """
+  Get current user's pins with optional filters
+  """
+  myPins(input: MyPinsInput): PinConnection! @auth
+
+  """
+  Get media asset by ID
+  """
+  mediaAsset(id: ID!): MediaAsset @auth
+}
+
+# ============================================================================
+# Root Mutation Type
+# ============================================================================
+
+type Mutation {
+  """
+  Update current user's profile
+  """
+  updateMyProfile(input: UpdateMyProfileInput!): UserProfile! @auth
+
+  """
+  Request signed URL for media upload
+  """
+  requestMediaUpload(input: RequestMediaUploadInput!): RequestedUpload! @auth
+
+  """
+  Mark media upload as complete and verify
+  """
+  completeMediaUpload(input: CompleteMediaUploadInput!): MediaAsset! @auth
+
+  """
+  Create a new pin with content
+  """
+  createPin(input: CreatePinInput!): Pin! @auth
+
+  """
+  Update existing pin
+  """
+  updatePin(input: UpdatePinInput!): Pin! @auth
+
+  """
+  Delete pin (soft delete)
+  """
+  deletePin(id: ID!): DeletePinPayload! @auth
+
+  """
+  Create new content category (admin only)
+  """
+  createCategory(input: CreateCategoryInput!): ContentCategory! @auth(requires: ADMIN)
+
+  """
+  Update content category (admin only)
+  """
+  updateCategory(input: UpdateCategoryInput!): ContentCategory! @auth(requires: ADMIN)
+}

@@ -6,23 +6,24 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
 
 ## Tasks
 
-- [ ] 1. Monorepo structure and shared tooling
+- [x] 1. Monorepo structure and shared tooling
   - Create root `package.json` with workspaces: `apps/mobile`, `apps/api`, `apps/admin`, `packages/graphql-schema`
   - Add root `.eslintrc`, `tsconfig.base.json`, `.prettierrc`, `.env.example`
   - Add `.env.example` documenting all required environment variables with descriptions
   - _Requirements: 11.8_
 
-- [ ] 2. GraphQL schema package
-  - [ ] 2.1 Create `packages/graphql-schema` with the full schema from the design document
+- [x] 2. GraphQL schema package
+  - [x] 2.1 Create `packages/graphql-schema` with the full schema from the design document
     - Write `schema.graphql` with all types, inputs, enums, queries, mutations, and `@auth` directive
     - Include `UserProfile`, `Pin`, `MapPin`, `PinCluster`, `MediaAsset`, `ContentCategory`, `PinContent`, `LocationSearchResult`, and all input/payload types
     - _Requirements: 6.1, 6.2, 6.3, 6.6, 6.7_
-  - [ ]* 2.2 Write contract validation unit tests for input types
+  - [x] 2.2 Write contract validation unit tests for input types
+
     - Test coordinate range validation, limit bounds, bio length, text content length
     - _Requirements: 6.5_
 
 - [ ] 3. Backend API scaffold and Docker Compose baseline
-  - [ ] 3.1 Scaffold `apps/api` as a Node.js + TypeScript project
+  - [x] 3.1 Scaffold `apps/api` as a Node.js + TypeScript project
     - Initialise with `package.json`, `tsconfig.json`, `src/index.ts`
     - Add Apollo Server, `graphql`, `@graphql-tools/schema` dependencies
     - Add `GET /healthz` and `GET /readyz` endpoints
@@ -30,13 +31,13 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Load GraphQL schema from `packages/graphql-schema`
     - Add startup check that halts with a clear error if required env vars are missing
     - _Requirements: 6.1, 11.9_
-  - [ ] 3.2 Create initial `docker-compose.yml` with the API service
+  - [x] 3.2 Create initial `docker-compose.yml` with the API service
     - Add `api` service using a `Dockerfile` in `apps/api` with hot-reload via `ts-node-dev` or `nodemon`
     - Expose API on documented local port (e.g. `4000`)
     - Add `healthcheck` pointing to `/healthz`
     - _Requirements: 11.1, 11.5, 11.6_
 
-- [ ] 4. Checkpoint — API baseline
+- [x] 4. Checkpoint — API baseline
   - Run `docker compose up api` and verify:
     - API container starts and passes health check
     - `GET http://localhost:4000/healthz` returns 200
@@ -44,12 +45,12 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
   - _Requirements: 11.1, 11.5_
 
 - [ ] 5. PostgreSQL + PostGIS and database migrations
-  - [ ] 5.1 Add `postgres` service to `docker-compose.yml`
+  - [x] 5.1 Add `postgres` service to `docker-compose.yml`
     - Use `postgis/postgis` image
     - Mount named volume for persistence
     - Expose on documented local port (e.g. `5432`)
     - _Requirements: 7.2, 11.2_
-  - [ ] 5.2 Set up migration tooling in `apps/api`
+  - [x] 5.2 Set up migration tooling in `apps/api`
     - Add `node-pg-migrate` or `db-migrate` with a `migrations/` directory
     - Write migration 001: enable `postgis`, `citext`, `pgcrypto` extensions
     - Write migration 002: create `user_profile` table with all columns including `bio`
@@ -61,16 +62,17 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Write migration 008: create `upload_session` table
     - Write seed file with initial content categories (Images, Audio, Video, Text, Recipes)
     - _Requirements: 7.8, 9.1, 9.2, 9.3_
-  - [ ] 5.3 Add migration runner to API startup and Docker Compose entrypoint
+  - [x] 5.3 Add migration runner to API startup and Docker Compose entrypoint
     - Run migrations automatically on `docker compose up`
     - Seed categories on first run
     - _Requirements: 11.4_
-  - [ ]* 5.4 Write property tests for database constraints
+  - [x] 5.4 Write property tests for database constraints
+
     - Test that `pin_content` kind/media constraints are enforced
     - Test that bio length constraint is enforced
     - _Requirements: 9.5_
 
-- [ ] 6. Checkpoint — Database
+- [x] 6. Checkpoint — Database
   - Run `docker compose up api postgres` and verify:
     - Migrations run automatically on startup
     - Seed categories are present (`SELECT * FROM content_category;`)
@@ -78,29 +80,31 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
   - _Requirements: 11.4_
 
 - [ ] 7. Redis cache service
-  - [ ] 7.1 Add `redis` service to `docker-compose.yml`
+  - [x] 7.1 Add `redis` service to `docker-compose.yml`
     - Use official `redis:7-alpine` image
     - Expose on documented local port (e.g. `6379`)
     - _Requirements: 11.2_
-  - [ ] 7.2 Add Redis client to `apps/api`
+  - [x] 7.2 Add Redis client to `apps/api`
     - Add `ioredis` dependency with connection config from env vars
     - Write `src/cache/redis.ts` cache helper with `get`, `set`, `del`, `invalidatePattern`
     - _Requirements: 6.4_
-  - [ ]* 7.3 Write unit tests for cache helper
+  - [x] 7.3 Write unit tests for cache helper
+
     - Test get/set/del and TTL expiry behaviour
 
 - [ ] 8. MinIO object storage service
-  - [ ] 8.1 Add `minio` service to `docker-compose.yml`
+  - [x] 8.1 Add `minio` service to `docker-compose.yml`
     - Use `minio/minio` image with `server /data --console-address :9001`
     - Expose API on port `9000` and console on port `9001`
     - Mount named volume for media persistence
     - _Requirements: 7.3, 11.2, 11.7_
-  - [ ] 8.2 Add MinIO/S3 client to `apps/api`
+  - [x] 8.2 Add MinIO/S3 client to `apps/api`
     - Add `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` dependencies
     - Write `src/storage/s3.ts` with `generatePresignedPutUrl`, `generatePresignedGetUrl`, `objectExists`, `deleteObject`
     - Create required buckets on startup if they do not exist
     - _Requirements: 7.3_
-  - [ ]* 8.3 Write unit tests for storage helper
+  - [x] 8.3 Write unit tests for storage helper
+
     - Test URL generation and object existence check
 
 - [ ] 9. Checkpoint — Infrastructure services

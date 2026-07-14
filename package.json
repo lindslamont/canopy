@@ -1,0 +1,29 @@
+{
+  "name": "geo-content-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloud-native mobile application for sharing location-based multimedia content",
+  "workspaces": [
+    "apps/mobile",
+    "apps/api",
+    "apps/admin",
+    "packages/graphql-schema"
+  ],
+  "scripts": {
+    "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\""
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "eslint-config-prettier": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}
