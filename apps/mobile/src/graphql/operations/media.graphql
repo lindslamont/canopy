@@ -1,0 +1,29 @@
+mutation RequestMediaUpload($input: RequestMediaUploadInput!) {
+  requestMediaUpload(input: $input) {
+    uploadUrl
+    expiresAt
+    maxByteSize
+    uploadHeaders {
+      name
+      value
+    }
+    mediaAsset {
+      id
+      kind
+      status
+      contentType
+      byteSize
+      createdAt
+    }
+  }
+}
+
+mutation CompleteMediaUpload($input: CompleteMediaUploadInput!) {
+  completeMediaUpload(input: $input) {
+    id
+    status
+    originalUrl
+    thumbnailUrl
+    updatedAt
+  }
+}

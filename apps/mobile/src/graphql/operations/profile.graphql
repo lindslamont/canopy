@@ -1,0 +1,10 @@
+mutation UpdateMyProfile($input: UpdateMyProfileInput!) {
+  updateMyProfile(input: $input) {
+    id
+    username
+    displayName
+    bio
+    avatarUrl
+    createdAt
+  }
+}

@@ -1,0 +1,17 @@
+query SearchLocations($input: LocationSearchInput!) {
+  searchLocations(input: $input) {
+    id
+    label
+    source
+    coordinate {
+      latitude
+      longitude
+    }
+    bounds {
+      north
+      east
+      south
+      west
+    }
+  }
+}

@@ -1,0 +1,22 @@
+query ViewerBootstrap {
+  me {
+    id
+    username
+    displayName
+    bio
+    avatarUrl
+    createdAt
+  }
+  categories {
+    id
+    slug
+    name
+    description
+    color
+    icon
+    isActive
+    sortOrder
+    createdAt
+    updatedAt
+  }
+}

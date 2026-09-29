@@ -1,0 +1,191 @@
+[
+  {
+    "id": "fixture:cape-town",
+    "label": "Cape Town, South Africa",
+    "country": "South Africa",
+    "aliases": ["mother city", "table mountain"],
+    "coordinate": { "latitude": -33.9249, "longitude": 18.4241 },
+    "bounds": { "north": -33.471, "east": 18.826, "south": -34.358, "west": 18.307 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:johannesburg",
+    "label": "Johannesburg, South Africa",
+    "country": "South Africa",
+    "aliases": ["joburg", "jozi"],
+    "coordinate": { "latitude": -26.2041, "longitude": 28.0473 },
+    "bounds": { "north": -25.91, "east": 28.36, "south": -26.52, "west": 27.72 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:nairobi",
+    "label": "Nairobi, Kenya",
+    "country": "Kenya",
+    "aliases": ["green city in the sun"],
+    "coordinate": { "latitude": -1.2921, "longitude": 36.8219 },
+    "bounds": { "north": -1.16, "east": 37.1, "south": -1.44, "west": 36.65 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:cairo",
+    "label": "Cairo, Egypt",
+    "country": "Egypt",
+    "aliases": ["al qahirah"],
+    "coordinate": { "latitude": 30.0444, "longitude": 31.2357 },
+    "bounds": { "north": 30.22, "east": 31.47, "south": 29.84, "west": 30.93 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:new-york",
+    "label": "New York City, United States",
+    "country": "United States",
+    "aliases": ["nyc", "new york"],
+    "coordinate": { "latitude": 40.7128, "longitude": -74.006 },
+    "bounds": { "north": 40.9176, "east": -73.7004, "south": 40.4774, "west": -74.2591 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:san-francisco",
+    "label": "San Francisco, United States",
+    "country": "United States",
+    "aliases": ["sf", "bay area"],
+    "coordinate": { "latitude": 37.7749, "longitude": -122.4194 },
+    "bounds": { "north": 37.9298, "east": -122.2818, "south": 37.6398, "west": -123.1738 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:mexico-city",
+    "label": "Mexico City, Mexico",
+    "country": "Mexico",
+    "aliases": ["ciudad de mexico", "cdmx"],
+    "coordinate": { "latitude": 19.4326, "longitude": -99.1332 },
+    "bounds": { "north": 19.5928, "east": -98.9604, "south": 19.1887, "west": -99.3268 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:rio-de-janeiro",
+    "label": "Rio de Janeiro, Brazil",
+    "country": "Brazil",
+    "aliases": ["rio"],
+    "coordinate": { "latitude": -22.9068, "longitude": -43.1729 },
+    "bounds": { "north": -22.746, "east": -43.096, "south": -23.083, "west": -43.795 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:buenos-aires",
+    "label": "Buenos Aires, Argentina",
+    "country": "Argentina",
+    "aliases": ["caba"],
+    "coordinate": { "latitude": -34.6037, "longitude": -58.3816 },
+    "bounds": { "north": -34.5265, "east": -58.3351, "south": -34.7052, "west": -58.5315 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:london",
+    "label": "London, United Kingdom",
+    "country": "United Kingdom",
+    "aliases": ["greater london"],
+    "coordinate": { "latitude": 51.5074, "longitude": -0.1278 },
+    "bounds": { "north": 51.6723, "east": 0.1483, "south": 51.3849, "west": -0.3515 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:paris",
+    "label": "Paris, France",
+    "country": "France",
+    "aliases": ["city of light"],
+    "coordinate": { "latitude": 48.8566, "longitude": 2.3522 },
+    "bounds": { "north": 48.9021, "east": 2.4699, "south": 48.8156, "west": 2.2241 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:berlin",
+    "label": "Berlin, Germany",
+    "country": "Germany",
+    "aliases": ["bundeshauptstadt"],
+    "coordinate": { "latitude": 52.52, "longitude": 13.405 },
+    "bounds": { "north": 52.6755, "east": 13.7611, "south": 52.3383, "west": 13.0884 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:istanbul",
+    "label": "Istanbul, Turkey",
+    "country": "Turkey",
+    "aliases": ["constantinople"],
+    "coordinate": { "latitude": 41.0082, "longitude": 28.9784 },
+    "bounds": { "north": 41.1992, "east": 29.4288, "south": 40.8027, "west": 28.5956 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:dubai",
+    "label": "Dubai, United Arab Emirates",
+    "country": "United Arab Emirates",
+    "aliases": ["uae"],
+    "coordinate": { "latitude": 25.2048, "longitude": 55.2708 },
+    "bounds": { "north": 25.3586, "east": 55.565, "south": 24.7935, "west": 54.8905 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:mumbai",
+    "label": "Mumbai, India",
+    "country": "India",
+    "aliases": ["bombay"],
+    "coordinate": { "latitude": 19.076, "longitude": 72.8777 },
+    "bounds": { "north": 19.2716, "east": 72.9865, "south": 18.893, "west": 72.7758 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:singapore",
+    "label": "Singapore",
+    "country": "Singapore",
+    "aliases": ["sg"],
+    "coordinate": { "latitude": 1.3521, "longitude": 103.8198 },
+    "bounds": { "north": 1.4707, "east": 104.0436, "south": 1.1587, "west": 103.6057 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:tokyo",
+    "label": "Tokyo, Japan",
+    "country": "Japan",
+    "aliases": ["tokyo metropolis"],
+    "coordinate": { "latitude": 35.6762, "longitude": 139.6503 },
+    "bounds": { "north": 35.8986, "east": 139.9189, "south": 35.5195, "west": 139.5629 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:seoul",
+    "label": "Seoul, South Korea",
+    "country": "South Korea",
+    "aliases": ["soul"],
+    "coordinate": { "latitude": 37.5665, "longitude": 126.978 },
+    "bounds": { "north": 37.7018, "east": 127.1836, "south": 37.4283, "west": 126.7645 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:sydney",
+    "label": "Sydney, Australia",
+    "country": "Australia",
+    "aliases": ["new south wales"],
+    "coordinate": { "latitude": -33.8688, "longitude": 151.2093 },
+    "bounds": { "north": -33.5781, "east": 151.343, "south": -34.1183, "west": 150.5209 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:auckland",
+    "label": "Auckland, New Zealand",
+    "country": "New Zealand",
+    "aliases": ["tamaki makaurau"],
+    "coordinate": { "latitude": -36.8509, "longitude": 174.7645 },
+    "bounds": { "north": -36.6606, "east": 175.2871, "south": -37.0655, "west": 174.4438 },
+    "source": "fixture"
+  },
+  {
+    "id": "fixture:reykjavik",
+    "label": "Reykjavik, Iceland",
+    "country": "Iceland",
+    "aliases": ["reykjavikurbaer"],
+    "coordinate": { "latitude": 64.1466, "longitude": -21.9426 },
+    "bounds": { "north": 64.1751, "east": -21.74, "south": 64.0898, "west": -22.0015 },
+    "source": "fixture"
+  }
+]

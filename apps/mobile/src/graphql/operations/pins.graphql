@@ -1,0 +1,134 @@
+query MapPins($input: PinsInBoundsInput!) {
+  pinsInBounds(input: $input) {
+    pins {
+      id
+      thumbnailUrl
+      primaryContentKind
+      createdAt
+      coordinate {
+        latitude
+        longitude
+      }
+      category {
+        id
+        slug
+        name
+        color
+        icon
+      }
+      creator {
+        id
+        username
+        displayName
+        avatarUrl
+      }
+    }
+    clusters {
+      id
+      count
+      categoryIds
+      coordinate {
+        latitude
+        longitude
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query PinDetail($id: ID!) {
+  pin(id: $id) {
+    id
+    title
+    visibility
+    createdAt
+    updatedAt
+    coordinate {
+      latitude
+      longitude
+    }
+    category {
+      id
+      slug
+      name
+      color
+      icon
+    }
+    creator {
+      id
+      username
+      displayName
+      bio
+      avatarUrl
+      createdAt
+    }
+    contents {
+      id
+      kind
+      text
+      caption
+      sortOrder
+      createdAt
+      media {
+        id
+        kind
+        status
+        contentType
+        byteSize
+        originalUrl
+        thumbnailUrl
+      }
+    }
+  }
+}
+
+query MyPins($input: MyPinsInput) {
+  myPins(input: $input) {
+    edges {
+      cursor
+      node {
+        id
+        title
+        visibility
+        createdAt
+        category {
+          id
+          name
+          color
+          icon
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+mutation CreatePin($input: CreatePinInput!) {
+  createPin(input: $input) {
+    id
+    title
+    visibility
+    createdAt
+  }
+}
+
+mutation UpdatePin($input: UpdatePinInput!) {
+  updatePin(input: $input) {
+    id
+    title
+    visibility
+    updatedAt
+  }
+}
+
+mutation DeletePin($id: ID!) {
+  deletePin(id: $id) {
+    deletedPinId
+  }
+}

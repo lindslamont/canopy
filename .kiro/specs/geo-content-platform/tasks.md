@@ -131,11 +131,11 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Attach decoded user context to GraphQL resolver context
     - Implement lazy `user_profile` creation from JWT `sub` on first authenticated request
     - _Requirements: 1.7, 6.3_
-  - [ ]* 10.4 Write unit tests for JWT middleware
+  - [x]* 10.4 Write unit tests for JWT middleware
     - Test valid token, expired token, wrong issuer, and missing token cases
     - _Requirements: 1.6_
 
-- [ ] 11. Checkpoint — Authentication
+- [X] 11. Checkpoint — Authentication
   - Run `docker compose up` and verify:
     - Keycloak admin console accessible at `http://localhost:8080`
     - Test user can sign in via Keycloak login page
@@ -143,88 +143,88 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Authenticated request to `{ me { id username } }` returns a created profile
   - _Requirements: 1.1, 1.7_
 
-- [ ] 12. Geocoding fixture service
-  - [ ] 12.1 Add geocoding adapter to `apps/api`
+- [x] 12. Geocoding fixture service
+  - [x] 12.1 Add geocoding adapter to `apps/api`
     - Write `src/geocoding/adapter.ts` with `searchLocations(query, proximity, limit)` interface
     - Implement `LocalFixtureAdapter` that reads from a JSON fixture file — no external network needed for local/test runs
     - Implement `NominatimAdapter` for production use, selectable via env var
     - _Requirements: 6.6, 7.7, 11.10_
-  - [ ] 12.2 Write geocoding fixture JSON with at least 20 sample locations
+  - [x] 12.2 Write geocoding fixture JSON with at least 20 sample locations
     - Include locations from different continents to support realistic local testing
     - _Requirements: 11.10_
-  - [ ]* 12.3 Write unit tests for geocoding adapters
+  - [x]* 12.3 Write unit tests for geocoding adapters
     - Test fixture adapter returns expected results
     - Test query trimming and minimum length validation
 
-- [ ] 13. Core GraphQL resolvers — bootstrap and categories
-  - [ ] 13.1 Implement `me` query resolver
+- [x] 13. Core GraphQL resolvers — bootstrap and categories
+  - [x] 13.1 Implement `me` query resolver
     - Look up `user_profile` by JWT `sub`, lazily create if missing
     - Return `id`, `username`, `displayName`, `bio`, `avatarUrl`, `createdAt`
     - _Requirements: 6.3, 13.9_
-  - [ ] 13.2 Implement `categories` query resolver
+  - [x] 13.2 Implement `categories` query resolver
     - Query `content_category` ordered by `sort_order`, then `name`
     - Filter inactive categories unless user has admin role
     - _Requirements: 9.1, 9.2_
-  - [ ] 13.3 Implement `ViewerBootstrap` operation (combined `me` + `categories`)
+  - [x] 13.3 Implement `ViewerBootstrap` operation (combined `me` + `categories`)
     - Ensure both fields batch efficiently in a single resolver pass
     - _Requirements: 6.4_
-  - [ ]* 13.4 Write integration tests for bootstrap resolvers
+  - [x]* 13.4 Write integration tests for bootstrap resolvers
     - Test `me` lazy creation, `categories` filter by active status
 
-- [ ] 14. Checkpoint — Bootstrap flow
+- [X] 14. Checkpoint — Bootstrap flow
   - Run `docker compose up` and verify:
     - Authenticated `ViewerBootstrap` query returns profile and category list
     - Categories from seed data appear in the response
     - Unauthenticated request returns a GraphQL auth error
 
-- [ ] 15. React Native app scaffold
-  - [ ] 15.1 Bootstrap `apps/mobile` with React Native (bare workflow)
+- [x] 15. React Native app scaffold
+  - [x] 15.1 Bootstrap `apps/mobile` with React Native (bare workflow)
     - Initialise with `react-native init` or `npx @react-native-community/cli init`
     - Add `tsconfig.json` extending `tsconfig.base.json`
     - Configure Metro bundler with monorepo path resolution
     - _Requirements: 8.1_
-  - [ ] 15.2 Add core navigation and screen structure
+  - [x] 15.2 Add core navigation and screen structure
     - Add `@react-navigation/native`, `@react-navigation/stack`, `@react-navigation/bottom-tabs`
     - Create screen stubs: `AuthScreen`, `MapScreen`, `PinDetailScreen`, `ProfileScreen`, `MyPinsScreen`, `EditProfileScreen`
     - Wire navigation so app launches to `AuthScreen` if unauthenticated, `MapScreen` if authenticated
     - _Requirements: 2.4, 8.4_
-  - [ ] 15.3 Add Apollo Client with GraphQL codegen
+  - [x] 15.3 Add Apollo Client with GraphQL codegen
     - Add `@apollo/client`, `graphql`
     - Add `@graphql-codegen/cli` pointing at `packages/graphql-schema`
     - Generate typed hooks for all named operations from the design's frontend operation map
     - Configure client with local API URL from env
     - _Requirements: 6.1_
-  - [ ] 15.4 Add mobile app Dockerfile and service to `docker-compose.yml`
+  - [x] 15.4 Add mobile app Dockerfile and service to `docker-compose.yml`
     - Create `apps/mobile/Dockerfile` that runs Metro bundler
     - Add `mobile` service to `docker-compose.yml` with hot-reload volume mount
     - Expose Metro bundler port (e.g. `8081`)
     - _Requirements: 11.1, 11.2, 11.6_
 
-- [ ] 16. Checkpoint — React Native app starts
+- [X] 16. Checkpoint — React Native app starts
   - Run `docker compose up mobile` and verify:
     - Metro bundler starts and is accessible at `http://localhost:8081`
     - App loads in simulator/device and shows auth screen
     - No TypeScript or import errors in logs
   - _Requirements: 11.1, 11.5_
 
-- [ ] 17. Authentication screens
-  - [ ] 17.1 Implement OIDC sign-in flow in the mobile app
+- [x] 17. Authentication screens
+  - [x] 17.1 Implement OIDC sign-in flow in the mobile app
     - Add `react-native-app-auth` for OIDC/OAuth2 with Keycloak
     - Implement email/password sign-in via OIDC authorization code flow
     - Store access token and refresh token using `react-native-keychain` or `expo-secure-store`
     - _Requirements: 1.1, 1.7_
-  - [ ] 17.2 Add social sign-on buttons (Google, Facebook, Apple)
+  - [x] 17.2 Add social sign-on buttons (Google, Facebook, Apple)
     - Wire each to OIDC provider social login flows via Keycloak
     - _Requirements: 1.2, 1.3, 1.4_
-  - [ ] 17.3 Implement post-authentication bootstrap
+  - [x] 17.3 Implement post-authentication bootstrap
     - After successful sign-in, run `ViewerBootstrap` query
     - On success navigate to `MapScreen` as the default landing screen
     - Cache profile and categories in Apollo Client normalized cache
     - _Requirements: 1.5, 1.7_
-  - [ ]* 17.4 Write unit tests for auth token storage and retrieval
+  - [x]* 17.4 Write unit tests for auth token storage and retrieval
     - Test secure storage write/read and token expiry handling
 
-- [ ] 18. Checkpoint — Sign-in to map
+- [X] 18. Checkpoint — Sign-in to map
   - Start full `docker compose up` and verify:
     - User can sign in with test credentials via OIDC flow
     - After sign-in, app navigates directly to `MapScreen`

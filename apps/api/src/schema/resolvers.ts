@@ -1,4 +1,65 @@
-import { GraphQLScalarType, Kind } from 'graphql';
+import { GraphQLError, GraphQLScalarType, Kind } from 'graphql';
+import type { AuthenticatedUser } from '../auth/jwt';
+import { getDbPool } from '../db/pool';
+
+interface GraphQLContext {
+  user: AuthenticatedUser | null;
+}
+
+interface CategoriesArgs {
+  includeInactive?: boolean | null;
+}
+
+function requireUser(context: GraphQLContext): AuthenticatedUser {
+  if (!context.user) {
+    throw new GraphQLError('Authentication required.', {
+      extensions: { code: 'UNAUTHENTICATED' },
+    });
+  }
+
+  return context.user;
+}
+
+function requireAdmin(context: GraphQLContext): AuthenticatedUser {
+  const user = requireUser(context);
+  if (!user.roles.includes('admin')) {
+    throw new GraphQLError('Administrator role required.', {
+      extensions: { code: 'FORBIDDEN' },
+    });
+  }
+
+  return user;
+}
+
+function notImplemented(): never {
+  throw new Error('Not implemented');
+}
+
+function mapCategoryRow(row: {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  color: string;
+  icon: string | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: Date;
+  updated_at: Date;
+}) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    color: row.color,
+    icon: row.icon,
+    isActive: row.is_active,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
 
 /**
  * Custom scalar resolvers for DateTime and URL.
@@ -31,23 +92,92 @@ export const resolvers = {
   URL: URLScalar,
 
   Query: {
-    me: () => { throw new Error('Not implemented'); },
-    searchLocations: () => { throw new Error('Not implemented'); },
-    categories: () => { throw new Error('Not implemented'); },
-    pinsInBounds: () => { throw new Error('Not implemented'); },
-    pin: () => { throw new Error('Not implemented'); },
-    myPins: () => { throw new Error('Not implemented'); },
-    mediaAsset: () => { throw new Error('Not implemented'); },
+    me: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      const user = requireUser(context);
+      return {
+        id: user.id,
+        username: user.username,
+        displayName: user.displayName,
+        bio: user.bio,
+        avatarUrl: user.avatarUrl,
+        createdAt: user.createdAt,
+      };
+    },
+    searchLocations: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    categories: async (
+      _parent: unknown,
+      args: CategoriesArgs,
+      context: GraphQLContext,
+    ) => {
+      const user = requireUser(context);
+      const canIncludeInactive =
+        args.includeInactive === true && user.roles.includes('admin');
+      const pool = getDbPool();
+      const result = await pool.query(
+        `
+        SELECT id, slug, name, description, color, icon, is_active, sort_order, created_at, updated_at
+        FROM content_category
+        WHERE ($1::boolean = true OR is_active = true)
+        ORDER BY sort_order ASC, name ASC
+        `,
+        [canIncludeInactive],
+      );
+
+      return result.rows.map(mapCategoryRow);
+    },
+    pinsInBounds: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    pin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    myPins: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    mediaAsset: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
   },
 
   Mutation: {
-    updateMyProfile: () => { throw new Error('Not implemented'); },
-    requestMediaUpload: () => { throw new Error('Not implemented'); },
-    completeMediaUpload: () => { throw new Error('Not implemented'); },
-    createPin: () => { throw new Error('Not implemented'); },
-    updatePin: () => { throw new Error('Not implemented'); },
-    deletePin: () => { throw new Error('Not implemented'); },
-    createCategory: () => { throw new Error('Not implemented'); },
-    updateCategory: () => { throw new Error('Not implemented'); },
+    updateMyProfile: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    requestMediaUpload: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    completeMediaUpload: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    createPin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    updatePin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    deletePin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireUser(context);
+      notImplemented();
+    },
+    createCategory: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireAdmin(context);
+      notImplemented();
+    },
+    updateCategory: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+      requireAdmin(context);
+      notImplemented();
+    },
   },
 };

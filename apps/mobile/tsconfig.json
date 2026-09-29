@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-native",
+    "module": "esnext",
+    "noEmit": true,
+    "rootDir": ".",
+    "types": ["react", "react-native", "node", "jest"],
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["App.tsx", "index.js", "src/**/*", "codegen.ts"],
+  "exclude": ["node_modules", "dist", "build"]
+}

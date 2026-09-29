@@ -41,6 +41,7 @@ export interface Config {
   oidcJwksUri: string;
   oidcAudience: string;
   oidcExpectedIssuer: string;
+  geocoding: GeocodingConfig;
   redis: RedisConfig;
   s3: S3Config;
 }
@@ -64,6 +65,16 @@ export interface RedisConfig {
   defaultTtlSeconds: number;
 }
 
+export type GeocodingAdapterName = 'fixture' | 'nominatim';
+
+export interface GeocodingConfig {
+  adapter: GeocodingAdapterName;
+  fixturePath: string;
+  nominatimBaseUrl: string;
+  nominatimUserAgent: string;
+  maxResults: number;
+}
+
 export function getConfig(): Config {
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
@@ -82,6 +93,18 @@ export function getConfig(): Config {
       `${process.env.OIDC_ISSUER_URL ?? ''}/protocol/openid-connect/certs`,
     oidcAudience: process.env.OIDC_AUDIENCE ?? '',
     oidcExpectedIssuer: process.env.OIDC_EXPECTED_ISSUER ?? '',
+    geocoding: {
+      adapter:
+        process.env.GEOCODING_ADAPTER === 'nominatim' ? 'nominatim' : 'fixture',
+      fixturePath:
+        process.env.GEOCODING_FIXTURE_PATH ??
+        './apps/api/src/geocoding/fixtures/locations.json',
+      nominatimBaseUrl:
+        process.env.NOMINATIM_BASE_URL ?? 'https://nominatim.openstreetmap.org',
+      nominatimUserAgent:
+        process.env.NOMINATIM_USER_AGENT ?? 'geo-content-platform/1.0',
+      maxResults: parseInt(process.env.GEOCODING_MAX_RESULTS ?? '10', 10),
+    },
     redis: {
       host: process.env.REDIS_HOST ?? 'localhost',
       port: parseInt(process.env.REDIS_PORT ?? '6379', 10),

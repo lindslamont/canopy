@@ -10,6 +10,9 @@ export interface AuthenticatedUser {
   subject: string;
   username: string;
   displayName: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  createdAt: Date;
   roles: string[];
   claims: JwtPayload;
 }
@@ -132,7 +135,7 @@ async function getOrCreateUserProfile(
   const pool = getDbPool();
   const existing = await pool.query(
     `
-    SELECT id, auth_subject, username, display_name
+    SELECT id, auth_subject, username, display_name, bio, created_at
     FROM user_profile
     WHERE auth_subject = $1 AND deleted_at IS NULL
     `,
@@ -146,6 +149,9 @@ async function getOrCreateUserProfile(
       subject: row.auth_subject,
       username: row.username,
       displayName: row.display_name,
+      bio: row.bio,
+      avatarUrl: null,
+      createdAt: row.created_at,
       roles,
       claims,
     };
@@ -165,7 +171,7 @@ async function getOrCreateUserProfile(
     INSERT INTO user_profile (auth_subject, username, display_name)
     VALUES ($1, $2, $3)
     ON CONFLICT (username) DO NOTHING
-    RETURNING id, auth_subject, username, display_name
+    RETURNING id, auth_subject, username, display_name, bio, created_at
     `,
     [subject, username, displayName],
   );
@@ -177,6 +183,9 @@ async function getOrCreateUserProfile(
       subject: row.auth_subject,
       username: row.username,
       displayName: row.display_name,
+      bio: row.bio,
+      avatarUrl: null,
+      createdAt: row.created_at,
       roles,
       claims,
     };
@@ -189,7 +198,7 @@ async function getOrCreateUserProfile(
     VALUES ($1, $2, $3)
     ON CONFLICT (auth_subject) DO UPDATE
       SET updated_at = user_profile.updated_at
-    RETURNING id, auth_subject, username, display_name
+    RETURNING id, auth_subject, username, display_name, bio, created_at
     `,
     [subject, fallbackUsername, displayName],
   );
@@ -200,6 +209,9 @@ async function getOrCreateUserProfile(
     subject: row.auth_subject,
     username: row.username,
     displayName: row.display_name,
+    bio: row.bio,
+    avatarUrl: null,
+    createdAt: row.created_at,
     roles,
     claims,
   };

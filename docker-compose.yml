@@ -104,6 +104,24 @@ services:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
     restart: unless-stopped
 
+  mobile:
+    build:
+      context: .
+      dockerfile: apps/mobile/Dockerfile
+    ports:
+      - "${MOBILE_METRO_PORT:-8081}:8081"
+    env_file:
+      - .env
+    environment:
+      MOBILE_API_URL: ${MOBILE_API_URL:-http://localhost:4000}
+      MOBILE_OIDC_ISSUER_URL: ${MOBILE_OIDC_ISSUER_URL:-http://localhost:8080/realms/geo-content}
+      MOBILE_OIDC_CLIENT_ID: ${MOBILE_OIDC_CLIENT_ID:-geo-content-mobile}
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./apps/mobile:/app/apps/mobile
+      - ./packages/graphql-schema:/app/packages/graphql-schema
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   minio_data:
