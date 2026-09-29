@@ -22,7 +22,7 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Test coordinate range validation, limit bounds, bio length, text content length
     - _Requirements: 6.5_
 
-- [ ] 3. Backend API scaffold and Docker Compose baseline
+- [x] 3. Backend API scaffold and Docker Compose baseline
   - [x] 3.1 Scaffold `apps/api` as a Node.js + TypeScript project
     - Initialise with `package.json`, `tsconfig.json`, `src/index.ts`
     - Add Apollo Server, `graphql`, `@graphql-tools/schema` dependencies
@@ -44,7 +44,7 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Apollo Sandbox is accessible at `http://localhost:4000/graphql`
   - _Requirements: 11.1, 11.5_
 
-- [ ] 5. PostgreSQL + PostGIS and database migrations
+- [x] 5. PostgreSQL + PostGIS and database migrations
   - [x] 5.1 Add `postgres` service to `docker-compose.yml`
     - Use `postgis/postgis` image
     - Mount named volume for persistence
@@ -79,7 +79,7 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - PostGIS extension is active (`SELECT PostGIS_Version();`)
   - _Requirements: 11.4_
 
-- [ ] 7. Redis cache service
+- [x] 7. Redis cache service
   - [x] 7.1 Add `redis` service to `docker-compose.yml`
     - Use official `redis:7-alpine` image
     - Expose on documented local port (e.g. `6379`)
@@ -92,7 +92,7 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
 
     - Test get/set/del and TTL expiry behaviour
 
-- [ ] 8. MinIO object storage service
+- [x] 8. MinIO object storage service
   - [x] 8.1 Add `minio` service to `docker-compose.yml`
     - Use `minio/minio` image with `server /data --console-address :9001`
     - Expose API on port `9000` and console on port `9001`
@@ -107,25 +107,25 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
 
     - Test URL generation and object existence check
 
-- [ ] 9. Checkpoint — Infrastructure services
+- [x] 9. Checkpoint — Infrastructure services
   - Run `docker compose up` and verify:
     - All services start: api, postgres, redis, minio
     - MinIO console accessible at `http://localhost:9001`
     - API connects to postgres and redis without errors in logs
   - _Requirements: 11.1, 11.2, 11.7_
 
-- [ ] 10. OIDC identity service
-  - [ ] 10.1 Add Keycloak service to `docker-compose.yml`
+- [x] 10. OIDC identity service
+  - [x] 10.1 Add Keycloak service to `docker-compose.yml`
     - Use `quay.io/keycloak/keycloak` image in development mode
     - Expose on documented local port (e.g. `8080`)
     - Mount realm import JSON for automatic realm/client provisioning on startup
     - _Requirements: 11.3_
-  - [ ] 10.2 Create Keycloak realm config file
+  - [x] 10.2 Create Keycloak realm config file
     - Define realm, client IDs for mobile app and API
     - Configure social provider stubs (Google, Facebook, Apple) for local testing
     - Create a test user with known credentials for local development
     - _Requirements: 1.1, 1.2, 1.3, 1.4_
-  - [ ] 10.3 Add JWT validation middleware to `apps/api`
+  - [x] 10.3 Add JWT validation middleware to `apps/api`
     - Add `jwks-rsa` and `jsonwebtoken` dependencies
     - Write `src/auth/jwt.ts` that validates JWT signature, issuer, audience, and expiry against Keycloak JWKS endpoint
     - Attach decoded user context to GraphQL resolver context

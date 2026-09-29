@@ -14,6 +14,8 @@ import { ApolloServerPluginLandingPageDisabled } from '@apollo/server/plugin/dis
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { buildSchema } from './schema';
 import { getS3Storage } from './storage/s3';
+import { getRedisCache } from './cache/redis';
+import { authenticateRequest } from './auth/jwt';
 
 async function main() {
   const config = getConfig();
@@ -21,6 +23,11 @@ async function main() {
   const httpServer = http.createServer(app);
 
   const schema = buildSchema();
+
+  // Ensure Redis is reachable before accepting traffic.
+  const redis = getRedisCache(config.redis);
+  await redis.connect();
+  console.log('[Redis] Connected');
 
   // Ensure required S3/MinIO buckets exist before accepting traffic
   const s3 = getS3Storage(config.s3);
@@ -63,13 +70,17 @@ async function main() {
     }),
     express.json(),
     expressMiddleware(server, {
-      context: async ({ req }) => ({
-        // Auth context is populated in a later task (JWT middleware)
-        requestId:
-          (req.headers['x-request-id'] as string | undefined) ??
-          crypto.randomUUID(),
-        user: null,
-      }),
+      context: async ({ req }) => {
+        const auth = await authenticateRequest(req.headers.authorization, config);
+
+        return {
+          requestId:
+            (req.headers['x-request-id'] as string | undefined) ??
+            crypto.randomUUID(),
+          token: auth.token,
+          user: auth.user,
+        };
+      },
     }),
   );
 

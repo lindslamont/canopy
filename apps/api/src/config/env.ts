@@ -38,6 +38,7 @@ export interface Config {
   corsAllowedOrigins: string[];
   apolloSandboxEnabled: boolean;
   oidcIssuerUrl: string;
+  oidcJwksUri: string;
   oidcAudience: string;
   oidcExpectedIssuer: string;
   redis: RedisConfig;
@@ -76,6 +77,9 @@ export function getConfig(): Config {
       process.env.APOLLO_SANDBOX_ENABLED === 'true' ||
       process.env.NODE_ENV === 'development',
     oidcIssuerUrl: process.env.OIDC_ISSUER_URL ?? '',
+    oidcJwksUri:
+      process.env.OIDC_JWKS_URI ??
+      `${process.env.OIDC_ISSUER_URL ?? ''}/protocol/openid-connect/certs`,
     oidcAudience: process.env.OIDC_AUDIENCE ?? '',
     oidcExpectedIssuer: process.env.OIDC_EXPECTED_ISSUER ?? '',
     redis: {
