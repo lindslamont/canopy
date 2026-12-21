@@ -1,0 +1,1560 @@
+{
+  "info": {
+    "name": "Canopy | Local integration tests",
+    "description": "Run in order against the seeded Compose stack. Uses the development realm accounts. Tokens and IDs are scoped to the collection run. See tests/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "apiUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "issuer",
+      "value": "http://localhost:8080/realms/geo-content",
+      "type": "string"
+    },
+    {
+      "key": "storageUrl",
+      "value": "http://localhost:9000",
+      "type": "string"
+    },
+    {
+      "key": "metroUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "userClient",
+      "value": "geo-content-mobile",
+      "type": "string"
+    },
+    {
+      "key": "adminClient",
+      "value": "geo-content-admin",
+      "type": "string"
+    },
+    {
+      "key": "userName",
+      "value": "testuser",
+      "type": "string"
+    },
+    {
+      "key": "userPassword",
+      "value": "password",
+      "type": "string"
+    },
+    {
+      "key": "adminName",
+      "value": "adminuser",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "admin",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 | Service health",
+      "item": [
+        {
+          "name": "API ok",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{apiUrl}}/healthz"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"API ok\", () => {",
+                  "  pm.expect(pm.response.json().status).to.equal(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API ready",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{apiUrl}}/readyz"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"API ready\", () => {",
+                  "  pm.expect(pm.response.json().status).to.equal(\"ready\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RustFS health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{storageUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"RustFS health\", () => {",
+                  "  pm.expect(pm.response.json().status).to.equal(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Metro bundler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{metroUrl}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Metro bundler\", () => {",
+                  "  pm.expect(pm.response.text().trim()).to.equal(\"packager-status:running\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keycloak realm discovery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{issuer}}/.well-known/openid-configuration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Keycloak realm discovery\", () => {",
+                  "  const doc = pm.response.json();",
+                  "  const issuer = pm.variables.get(\"issuer\");",
+                  "  pm.expect(doc.issuer).to.equal(issuer);",
+                  "  pm.expect(doc.token_endpoint).to.equal(issuer + \"/protocol/openid-connect/token\");",
+                  "  pm.expect(doc.jwks_uri).to.equal(issuer + \"/protocol/openid-connect/certs\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keycloak signing keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{issuer}}/protocol/openid-connect/certs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Keycloak signing keys\", () => {",
+                  "  pm.expect(pm.response.json().keys.some(k => k.use === \"sig\" && k.kid)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GraphQL responds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Ping { __typename }\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"GraphQL responds\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  pm.expect(data.__typename).to.equal(\"Query\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 | Keycloak utilities",
+      "item": [
+        {
+          "name": "Sign in as user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{issuer}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{userClient}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{userName}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{userPassword}}",
+                  "type": "text"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid profile",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sign in as user\", () => {",
+                  "  const tokens = pm.response.json();",
+                  "  pm.expect(tokens.token_type.toLowerCase()).to.equal(\"bearer\");",
+                  "  pm.expect(tokens.expires_in).to.be.above(0);",
+                  "  pm.expect(tokens.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.variables.set(\"userToken\", tokens.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify user identity",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{issuer}}/protocol/openid-connect/userinfo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Verify user identity\", () => {",
+                  "  const profile = pm.response.json();",
+                  "  pm.expect(profile.sub).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(profile.preferred_username).to.equal(pm.variables.get(\"userName\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{issuer}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{adminClient}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{adminName}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{adminPassword}}",
+                  "type": "text"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid profile",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sign in as admin\", () => {",
+                  "  const tokens = pm.response.json();",
+                  "  pm.expect(tokens.token_type.toLowerCase()).to.equal(\"bearer\");",
+                  "  pm.expect(tokens.expires_in).to.be.above(0);",
+                  "  pm.expect(tokens.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.variables.set(\"adminToken\", tokens.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify admin identity",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{issuer}}/protocol/openid-connect/userinfo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Verify admin identity\", () => {",
+                  "  const profile = pm.response.json();",
+                  "  pm.expect(profile.sub).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(profile.preferred_username).to.equal(pm.variables.get(\"adminName\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 | Authentication",
+      "item": [
+        {
+          "name": "Anonymous me denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { me { id } }\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Anonymous me denied\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"UNAUTHENTICATED\");",
+                  "  pm.expect(json.data.me === null).to.be.true;",
+                  "  pm.expect(json.errors[0].path[0]).to.equal(\"me\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous categories denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { categories { id } }\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Anonymous categories denied\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"UNAUTHENTICATED\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "  pm.expect(json.errors[0].path[0]).to.equal(\"categories\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous pinsInBounds denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Anonymous pinsInBounds denied\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"UNAUTHENTICATED\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "  pm.expect(json.errors[0].path[0]).to.equal(\"pinsInBounds\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed authorization denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic invalid"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query { me { id } }\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 500\", () => pm.response.to.have.status(500));",
+                  "pm.test(\"Malformed authorization denied\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"UNAUTHENTICATED\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 | Bootstrap and categories",
+      "item": [
+        {
+          "name": "Viewer profile and active categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query ViewerBootstrap {\\n  me {\\n    id\\n    username\\n    displayName\\n    bio\\n    avatarUrl\\n    createdAt\\n  }\\n  categories {\\n    id\\n    slug\\n    name\\n    description\\n    color\\n    icon\\n    isActive\\n    sortOrder\\n    createdAt\\n    updatedAt\\n  }\\n}\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Viewer profile and active categories\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { me, categories } = data;",
+                  "  const username = pm.variables.get(\"userName\");",
+                  "  const suffix = me.username.slice(username.length);",
+                  "  pm.expect(me.username.startsWith(username)).to.be.true;",
+                  "  pm.expect(suffix).to.match(/^(?:-[a-f0-9]{8})?$/);",
+                  "  pm.expect(Date.parse(me.createdAt)).to.be.a(\"number\").above(0);",
+                  "  pm.variables.set(\"viewerId\", me.id);",
+                  "  pm.expect(categories.map(c => c.slug)).to.include.members([\"images\",\"audio\",\"video\",\"text\",\"recipes\"]);",
+                  "  categories.forEach((c,i) => {",
+                  "    pm.expect(c.isActive).to.be.true;",
+                  "    pm.expect(c.sortOrder).to.be.at.least(i ? categories[i-1].sortOrder : -Infinity);",
+                  "    pm.expect(Date.parse(c.updatedAt)).to.be.above(0);",
+                  "  });",
+                  "  pm.variables.set(\"activeIds\", categories.map(c => c.id));",
+                  "  pm.variables.set(\"textId\", categories.find(c => c.slug === \"text\").id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User still sees only active categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Categories { categories(includeInactive: true) { id isActive } }\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"User still sees only active categories\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  pm.expect(data.categories.every(c => c.isActive)).to.be.true;",
+                  "  pm.expect(data.categories.map(c => c.id)).to.eql(pm.variables.get(\"activeIds\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin can include inactive categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query Admin { me { id username } active: categories { id } categories(includeInactive: true) { id isActive } }\",\n  \"variables\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Admin can include inactive categories\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const username = pm.variables.get(\"adminName\");",
+                  "  const suffix = data.me.username.slice(username.length);",
+                  "  pm.expect(data.me.username.startsWith(username)).to.be.true;",
+                  "  pm.expect(suffix).to.match(/^(?:-[a-f0-9]{8})?$/);",
+                  "  pm.expect(data.me.id).not.to.equal(pm.variables.get(\"viewerId\"));",
+                  "  pm.expect(data.active.map(c => c.id)).to.eql(pm.variables.get(\"activeIds\"));",
+                  "  pm.expect(data.categories.filter(c => c.isActive).map(c => c.id)).to.eql(pm.variables.get(\"activeIds\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 | Johannesburg map",
+      "item": [
+        {
+          "name": "High zoom shows the demo pins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"High zoom shows the demo pins\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(clusters).to.be.empty;",
+                  "  pm.expect(pins.map(p => p.id)).to.include.members(demo);",
+                  "  pins.forEach(p => {",
+                  "    pm.expect(p.coordinate.latitude).to.be.within(-26.207,-26.201);",
+                  "    pm.expect(p.coordinate.longitude).to.be.within(28.044,28.051);",
+                  "  });",
+                  "  pm.variables.set(\"creator\", pins.find(p => p.id === demo[0]).creator.id);",
+                  "  pm.variables.set(\"total\", pins.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Low zoom groups visible pins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 6\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Low zoom groups visible pins\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  pm.expect(clusters).not.to.be.empty;",
+                  "  pm.expect(pins.length + clusters.reduce((n,c) => n+c.count,0)).to.equal(pm.variables.get(\"total\"));",
+                  "  clusters.forEach(c => {",
+                  "    pm.expect(c.count).to.be.above(1);",
+                  "    pm.expect(c.categoryIds).not.to.be.empty;",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disable clustering and sort oldest first",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 6,\n      \"includeClusters\": false,\n      \"sort\": \"OLDEST\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Disable clustering and sort oldest first\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  pm.expect(clusters).to.be.empty;",
+                  "  pm.expect(pins.length).to.equal(pm.variables.get(\"total\"));",
+                  "  const times = pins.map(p => Date.parse(p.createdAt));",
+                  "  pm.expect(times).to.eql([...times].sort((a,b) => a-b));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Narrow bounds exclude nearby pins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.047,\n        \"south\": -26.2045,\n        \"east\": 28.0476,\n        \"north\": -26.2038\n      },\n      \"zoom\": 6\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Narrow bounds exclude nearby pins\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(pins.map(p => p.id)).to.eql([demo[0]]);",
+                  "  pm.expect(clusters).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter category and primary kind",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"categoryIds\": [\n        \"{{textId}}\"\n      ],\n      \"contentKinds\": [\n        \"TEXT\"\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Filter category and primary kind\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(pins.map(p => p.id)).to.include.members([demo[0],demo[2],demo[4]]);",
+                  "  pins.forEach(p => {",
+                  "    pm.expect(p.category.slug).to.equal(\"text\");",
+                  "    pm.expect(p.primaryContentKind).to.equal(\"TEXT\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Image filter excludes text pins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"contentKinds\": [\n        \"IMAGE\"\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Image filter excludes text pins\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(pins.filter(p => demo.includes(p.id))).to.be.empty;",
+                  "  pins.forEach(p => pm.expect(p.primaryContentKind).to.equal(\"IMAGE\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Own creator filter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"creatorId\": \"{{viewerId}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Own creator filter\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  pins.forEach(p => pm.expect(p.creator.id).to.equal(pm.variables.get(\"viewerId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin filters by demo creator",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"creatorId\": \"{{creator}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Admin filters by demo creator\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(pins.map(p => p.id)).to.include.members(demo);",
+                  "  pins.forEach(p => pm.expect(p.creator.id).to.equal(pm.variables.get(\"creator\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User cannot repeat admin creator filter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"creatorId\": \"{{creator}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"User cannot repeat admin creator filter\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"FORBIDDEN\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nearest first",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"sort\": \"NEAREST\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nearest first\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(pins[0].id).to.equal(demo[0]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "First page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"limit\": 2\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"First page\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  pm.expect(pins).to.have.length(2);",
+                  "  pm.expect(pageInfo.hasNextPage).to.be.true;",
+                  "  pm.expect(pageInfo.endCursor).to.be.a(\"string\").and.not.empty;",
+                  "  pm.variables.set(\"cursor\",pageInfo.endCursor);",
+                  "  pm.variables.set(\"first\",pins.map(p => p.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resume from cursor without duplicates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"after\": \"{{cursor}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Resume from cursor without duplicates\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors, JSON.stringify(json.errors)).to.be.undefined;",
+                  "  const data = json.data;",
+                  "  const { pins, clusters, pageInfo } = data.pinsInBounds;",
+                  "  const demo = [1,2,3,4,5].map(n => \"dbeb2100-7097-431e-8624-00000000000\" + n);",
+                  "  pm.expect(pageInfo.hasNextPage).to.be.false;",
+                  "  const all = pm.variables.get(\"first\").concat(pins.map(p => p.id));",
+                  "  pm.expect(all).to.include.members(demo);",
+                  "  pm.expect(new Set(all).size).to.equal(pm.variables.get(\"total\"));",
+                  "  pm.expect(all.length).to.equal(pm.variables.get(\"total\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 | Map input validation",
+      "item": [
+        {
+          "name": "Reversed latitude",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -27\n      },\n      \"zoom\": 14\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Reversed latitude\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"BAD_USER_INPUT\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Longitude outside range",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 181,\n        \"north\": -26.201\n      },\n      \"zoom\": 14\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Longitude outside range\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"BAD_USER_INPUT\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid zoom",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 23\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Invalid zoom\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"BAD_USER_INPUT\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"limit\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty page\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"BAD_USER_INPUT\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oversized page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"limit\": 501\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Oversized page\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"BAD_USER_INPUT\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed cursor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"query MapPins($input: PinsInBoundsInput!) {\\n  pinsInBounds(input: $input) {\\n    pins {\\n      id\\n      thumbnailUrl\\n      primaryContentKind\\n      createdAt\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n      category {\\n        id\\n        slug\\n        name\\n        color\\n        icon\\n      }\\n      creator {\\n        id\\n        username\\n        displayName\\n        avatarUrl\\n      }\\n    }\\n    clusters {\\n      id\\n      count\\n      categoryIds\\n      coordinate {\\n        latitude\\n        longitude\\n      }\\n    }\\n    pageInfo {\\n      hasNextPage\\n      endCursor\\n    }\\n  }\\n}\",\n  \"variables\": {\n    \"input\": {\n      \"bounds\": {\n        \"west\": 28.044,\n        \"south\": -26.207,\n        \"east\": 28.051,\n        \"north\": -26.201\n      },\n      \"zoom\": 14,\n      \"after\": \"invalid\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Malformed cursor\", () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.errors.map(e => e.extensions.code)).to.include(\"BAD_USER_INPUT\");",
+                  "  pm.expect(json.data == null).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

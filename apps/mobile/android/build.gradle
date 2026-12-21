@@ -1,0 +1,44 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+    ext {
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 23
+        compileSdkVersion = 35
+        kotlinVersion = "1.9.24"
+        targetSdkVersion = 33
+
+        // We use NDK 23 which has both M1 support and is the side-by-side NDK version from AGP.
+        ndkVersion = "23.1.7779620"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.1.4")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+    }
+}
+
+// Align native libraries with JDK 17, including MapLibre's Java records.
+subprojects { module ->
+    module.pluginManager.withPlugin('com.android.library') {
+        module.androidComponents.finalizeDsl { dsl ->
+            // AGP 8.1 cannot desugar MapLibre's Java record during library dexing.
+            if (module.name == 'maplibre_maplibre-react-native') {
+                dsl.sourceSets.main.java.exclude 'org/maplibre/reactnative/utils/DownloadedImage.java'
+                dsl.sourceSets.main.java.srcDir rootProject.file('compat/maplibre')
+            }
+            if (!dsl.namespace) {
+                dsl.namespace = new XmlSlurper().parse(module.file('src/main/AndroidManifest.xml')).@package.text()
+            }
+            dsl.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+            dsl.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+        }
+    }
+    module.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions.jvmTarget = "17"
+    }
+}

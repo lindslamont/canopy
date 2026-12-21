@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import type { GeocodingConfig } from '../config/env';
 
@@ -101,7 +101,12 @@ export class LocalFixtureAdapter implements GeocodingAdapter {
   private readonly maxResults: number;
 
   constructor(fixturePath: string, maxResults = DEFAULT_LIMIT) {
-    const absolutePath = resolve(process.cwd(), fixturePath);
+    // Compose starts in the workspace root; npm scripts start in apps/api.
+    const absolutePath = [
+      resolve(fixturePath),
+      resolve(__dirname, '../..', fixturePath),
+      resolve(__dirname, '../../../..', fixturePath),
+    ].find(path => existsSync(path)) ?? resolve(fixturePath);
     this.locations = JSON.parse(readFileSync(absolutePath, 'utf-8')) as FixtureLocation[];
     this.maxResults = maxResults;
   }

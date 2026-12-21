@@ -1,4 +1,6 @@
 import React from 'react';
+import { StatusBar } from 'react-native';
+import { colors, navigationTheme } from './src/theme';
 import { ApolloProvider } from '@apollo/client';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,7 +13,8 @@ export default function App() {
     <SafeAreaProvider>
       <ApolloProvider client={apolloClient}>
         <AuthProvider>
-          <NavigationContainer>
+          <StatusBar barStyle="dark-content" backgroundColor={colors.cream} />
+          <NavigationContainer theme={navigationTheme}>
             <RootNavigator />
           </NavigationContainer>
         </AuthProvider>

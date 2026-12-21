@@ -1,6 +1,8 @@
 import { GraphQLError, GraphQLScalarType, Kind } from 'graphql';
 import type { AuthenticatedUser } from '../auth/jwt';
 import { getDbPool } from '../db/pool';
+import { searchLocations, type LocationSearchInput } from './searchLocations';
+import { pinsInBounds, type PinsInput } from './pinsInBounds';
 
 interface GraphQLContext {
   user: AuthenticatedUser | null;
@@ -103,9 +105,13 @@ export const resolvers = {
         createdAt: user.createdAt,
       };
     },
-    searchLocations: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+    searchLocations: (
+      _parent: unknown,
+      { input }: { input: LocationSearchInput },
+      context: GraphQLContext,
+    ) => {
       requireUser(context);
-      notImplemented();
+      return searchLocations(input);
     },
     categories: async (
       _parent: unknown,
@@ -128,10 +134,8 @@ export const resolvers = {
 
       return result.rows.map(mapCategoryRow);
     },
-    pinsInBounds: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
+    pinsInBounds: (_parent: unknown, { input }: { input: PinsInput }, context: GraphQLContext) =>
+      pinsInBounds(input, requireUser(context)),
     pin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
       requireUser(context);
       notImplemented();

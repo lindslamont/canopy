@@ -1,6 +1,9 @@
+import { canopyLogo, colors, type } from '../theme';
 import React from 'react';
 import {
   ActivityIndicator,
+  Image,
+  ScrollView,
   Pressable,
   StyleSheet,
   Text,
@@ -19,10 +22,15 @@ export function AuthScreen() {
   ];
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.panel}>
-        <Text style={styles.title}>Geo Content</Text>
-        <Text style={styles.subtitle}>Sign in to start exploring the map.</Text>
+        <Image
+          accessibilityLabel="Canopy"
+          source={canopyLogo}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Text style={styles.subtitle}>Sign in to explore the map</Text>
 
         <Pressable
           accessibilityRole="button"
@@ -41,92 +49,64 @@ export function AuthScreen() {
           {socialButtons.map((button) => (
             <Pressable
               accessibilityRole="button"
-              disabled={isLoading}
+              disabled
+              accessibilityState={{ disabled: true }}
               key={button.provider}
-              onPress={() => signIn(button.provider)}
-              style={({ pressed }) => [
-                styles.socialButton,
-                pressed && styles.buttonPressed,
-                isLoading && styles.buttonDisabled,
-              ]}
+              style={[styles.socialButton, styles.buttonDisabled]}
             >
               <Text style={styles.socialButtonText}>{button.label}</Text>
             </Pressable>
           ))}
         </View>
 
-        {isLoading ? <ActivityIndicator color="#0B6B5A" /> : null}
+        {isLoading ? <ActivityIndicator color={colors.green} /> : null}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
+    alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#F7F9FA',
+    backgroundColor: colors.cream,
   },
-  panel: {
-    gap: 16,
-  },
-  title: {
-    color: '#102027',
-    fontSize: 32,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
+  panel: { width: '100%', maxWidth: 380, gap: 16 },
+  logo: { width: 218, height: 218, alignSelf: 'center' },
   subtitle: {
-    color: '#4B5B63',
-    fontSize: 16,
-    lineHeight: 22,
-    marginBottom: 8,
+    ...type.label,
     textAlign: 'center',
+    marginBottom: 16,
+    fontSize: 21,
   },
   primaryButton: {
     alignItems: 'center',
-    backgroundColor: '#0B6B5A',
-    borderRadius: 8,
-    minHeight: 52,
     justifyContent: 'center',
-    paddingHorizontal: 18,
+    borderColor: colors.green,
+    borderWidth: 1,
+    backgroundColor: colors.white,
+    borderRadius: 28,
+    minHeight: 54,
+    padding: 10,
   },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  socialRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  primaryButtonText: { ...type.label, color: colors.ink },
+  socialRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   socialButton: {
     alignItems: 'center',
-    borderColor: '#B8C4C0',
-    borderRadius: 8,
-    borderWidth: 1,
-    flex: 1,
-    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    backgroundColor: colors.white,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 24,
+    flexGrow: 1,
+    minHeight: 48,
+    padding: 10,
   },
-  socialButtonText: {
-    color: '#102027',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  buttonPressed: {
-    opacity: 0.82,
-  },
-  buttonDisabled: {
-    opacity: 0.56,
-  },
-  errorText: {
-    color: '#B42318',
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
+  socialButtonText: { ...type.body, fontSize: 15 },
+  buttonPressed: { backgroundColor: colors.border },
+  buttonDisabled: { opacity: 0.56 },
+  errorText: { ...type.body, color: colors.error, textAlign: 'center' },
 });

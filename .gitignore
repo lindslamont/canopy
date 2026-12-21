@@ -44,11 +44,7 @@ pnpm-debug.log*
 temp/
 tmp/
 
-# React Native
-apps/mobile/android/
-apps/mobile/ios/
-apps/mobile/.expo/
-apps/mobile/.expo-shared/
+
 
 # Docker
 docker-compose.override.yml

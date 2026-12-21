@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" width="1254" height="1254" role="img" aria-labelledby="name">
+<title id="name">Canopy</title>
+<style>
+@keyframes canopyGrow{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+#canopy-art path{stroke-dasharray:1 1;animation:canopyGrow var(--time) cubic-bezier(.35,0,.35,1) var(--start) both}}
+</style>
+<rect width="1254" height="1254" fill="#fcf8f0"/>
+<g id="canopy-art" stroke="#398009" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path pathLength="1" style="--start:160ms;--time:760ms" stroke-width="6" d="M627 603V406C627 367 602 350 656 256"/>
+<path pathLength="1" style="--start:450ms;--time:400ms" stroke-width="4.5" d="M627 409C624 327 564 353 554 290"/>
+<path pathLength="1" style="--start:450ms;--time:400ms" stroke-width="4.5" d="M627 408C629 326 692 347 712 298"/>
+<path pathLength="1" style="--start:210ms;--time:480ms" stroke-width="4.5" d="M627 606V650C627 699 586 702 586 740C586 765 607 766 607 794"/>
+<path pathLength="1" style="--start:210ms;--time:480ms" stroke-width="4.5" d="M627 606V650C627 699 672 702 672 740C672 765 651 766 651 794"/>
+<g>
+<path pathLength="1" style="--start:300ms;--time:470ms" stroke-width="4.5" d="M608 700C590 729 520 715 506 776"/>
+<path pathLength="1" style="--start:320ms;--time:510ms" stroke-width="6" d="M627 574C627 693 477 690 477 591"/>
+<path pathLength="1" style="--start:590ms;--time:430ms" stroke-width="4.5" d="M552 664C518 667 510 683 488 694S423 694 402 740"/>
+<path pathLength="1" style="--start:750ms;--time:280ms" stroke-width="4" d="M502 686C481 704 492 724 470 736"/>
+<path pathLength="1" style="--start:760ms;--time:410ms" stroke-width="4.5" d="M477 590C477 703 381 637 342 680"/>
+<path pathLength="1" style="--start:940ms;--time:260ms" stroke-width="4" d="M428 659Q402 669 392 699"/>
+<path pathLength="1" style="--start:760ms;--time:620ms" stroke-width="6" d="M477 596L475 469C475 401 413 386 415 331"/>
+<path pathLength="1" style="--start:1030ms;--time:380ms" stroke-width="4.5" d="M475 477C478 409 490 380 519 350"/>
+<path pathLength="1" style="--start:1080ms;--time:350ms" stroke-width="4.5" d="M475 475C486 397 541 423 561 383"/>
+<path pathLength="1" style="--start:1160ms;--time:300ms" stroke-width="4.5" d="M465 425C440 383 394 414 365 377"/>
+<path pathLength="1" style="--start:880ms;--time:970ms" stroke-width="6" d="M627 208C574 208 548 233 525 259C478 310 433 243 378 303C359 332 313 327 313 377C313 419 354 433 392 436Q470 443 476 509"/>
+</g>
+<g transform="translate(1254 0) scale(-1 1)">
+<path pathLength="1" style="--start:300ms;--time:470ms" stroke-width="4.5" d="M608 700C590 729 520 715 506 776"/>
+<path pathLength="1" style="--start:320ms;--time:510ms" stroke-width="6" d="M627 574C627 693 477 690 477 591"/>
+<path pathLength="1" style="--start:590ms;--time:430ms" stroke-width="4.5" d="M552 664C518 667 510 683 488 694S423 694 402 740"/>
+<path pathLength="1" style="--start:750ms;--time:280ms" stroke-width="4" d="M502 686C481 704 492 724 470 736"/>
+<path pathLength="1" style="--start:760ms;--time:410ms" stroke-width="4.5" d="M477 590C477 703 381 637 342 680"/>
+<path pathLength="1" style="--start:940ms;--time:260ms" stroke-width="4" d="M428 659Q402 669 392 699"/>
+<path pathLength="1" style="--start:760ms;--time:620ms" stroke-width="6" d="M477 596V472C477 410 412 383 420 341"/>
+<path pathLength="1" style="--start:1030ms;--time:380ms" stroke-width="4.5" d="M477 484C473 418 514 397 521 359"/>
+<path pathLength="1" style="--start:1080ms;--time:350ms" stroke-width="4.5" d="M477 465C490 392 538 424 559 386"/>
+<path pathLength="1" style="--start:1160ms;--time:300ms" stroke-width="4.5" d="M468 424C439 379 405 407 373 370"/>
+<path pathLength="1" style="--start:880ms;--time:970ms" stroke-width="6" d="M627 208C574 208 548 233 525 259C478 310 433 243 378 303C359 332 313 327 313 377C313 419 354 433 392 436Q470 443 476 509"/>
+</g>
+<g stroke-linecap="butt">
+<path pathLength="1" style="--start:1860ms;--time:490ms" stroke-width="6" d="M525 968V866M525 909C525 857 603 852 603 906V968"/>
+<path pathLength="1" style="--start:1860ms;--time:490ms" stroke-width="6" d="M687 965A49 49 0 1 1 687.1 965"/>
+<path pathLength="1" style="--start:2070ms;--time:480ms" stroke-width="6" d="M486 917A48.5 48.5 0 1 1 485.99 916"/>
+<path pathLength="1" style="--start:2290ms;--time:260ms" stroke-width="6" d="M486 915V968"/>
+<path pathLength="1" style="--start:2070ms;--time:480ms" stroke-width="6" d="M773 917A47 48.5 0 1 0 773.01 916"/>
+<path pathLength="1" style="--start:2170ms;--time:380ms" stroke-width="6" d="M773 866V1014"/>
+<path pathLength="1" style="--start:2280ms;--time:480ms" stroke-width="6" d="M362 888A49 49 0 1 0 362 946"/>
+<path pathLength="1" style="--start:2280ms;--time:300ms" stroke-width="6" d="M889 866L937 962"/>
+<path pathLength="1" style="--start:2380ms;--time:440ms" stroke-width="6" d="M983 866L914 1014"/>
+</g></g></svg>

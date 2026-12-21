@@ -1,3 +1,4 @@
+import { colors, type } from '../theme';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -21,19 +22,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#F7F9FA',
+    backgroundColor: colors.cream,
   },
   title: {
-    color: '#102027',
-    fontSize: 24,
-    fontWeight: '700',
+    ...type.title,
     marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
-    color: '#4B5B63',
-    fontSize: 16,
-    lineHeight: 22,
+    ...type.body,
     textAlign: 'center',
   },
 });

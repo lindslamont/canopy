@@ -230,65 +230,77 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - After sign-in, app navigates directly to `MapScreen`
     - `ViewerBootstrap` query returns profile and categories
 
-- [ ] 19. Map screen — initial load with user location
-  - [ ] 19.1 Add MapLibre GL map to `MapScreen`
+- [x] 19. Map screen — initial load with user location
+  - [x] 19.1 Add MapLibre GL map to `MapScreen`
     - Add `@maplibre/maplibre-react-native`
     - Display OpenStreetMap tile layer (no API key required)
     - Render full-screen map as the primary UI
     - _Requirements: 2.4, 8.7_
-  - [ ] 19.2 Implement GPS location request and map centering
+  - [x] 19.2 Implement GPS location request and map centering
     - Request location permission using `react-native-permissions`
     - On permission granted, get current GPS coordinates and center map at zoom level 14
     - On permission denied, fall back to world view and show optional banner
     - Cache last known location for instant centering on subsequent opens
     - _Requirements: 2.1, 2.2, 2.3, 8.6_
-  - [ ] 19.3 Add map controls
+  - [x] 19.3 Add map controls
     - Add zoom in / zoom out buttons and a "re-center on my location" button
     - _Requirements: 2.5_
-  - [ ]* 19.4 Write unit tests for location permission handling
+  - [x]* 19.4 Write unit tests for location permission handling
     - Test granted, denied, and unavailable scenarios and correct fallback behaviour
     - _Requirements: 2.3_
 
-- [ ] 20. Map screen — pins query and marker rendering
-  - [ ] 20.1 Implement `pinsInBounds` resolver
+- [x] 20. Map screen — pins query and marker rendering
+  - [x] 20.1 Implement `pinsInBounds` resolver
     - Write PostGIS bounds query with visibility, category, content kind, and creator filters
     - Apply cursor pagination and soft-delete exclusion
     - Cache result in Redis by quantized key with short TTL
     - _Requirements: 6.1, 5.2, 5.4_
-  - [ ] 20.2 Implement `MapPins` query in mobile app
+  - [x] 20.2 Implement `MapPins` query in mobile app
     - Debounce viewport change events ~250ms
     - Quantize bounds before querying
     - Render `MapPin` markers and `PinCluster` circles on the map
     - _Requirements: 2.7, 5.6_
-  - [ ]* 20.3 Write property test for `pinsInBounds` resolver
+  - [x]* 20.3 Write property test for `pinsInBounds` resolver
     - For any valid bounds and filter combination, all returned pins must lie within the bounds and match the active filters
     - _Requirements: 5.2, 5.3, 5.4_
 
-- [ ] 21. Checkpoint — Map with pins
+- [X] 21. Checkpoint — Map with pins
   - Run `docker compose up` and verify:
     - Map loads centered on GPS location (or default fallback)
     - Seed pins appear as markers on the map
     - Markers cluster at low zoom levels
 
-- [ ] 22. Location search
-  - [ ] 22.1 Implement `searchLocations` resolver
+- [x] 22. Canopy landing page and app-wide visual design
+  - Show the animated Canopy logo from `ui/canopy-intro.svg` as the first thing users see on launch. Use `ui/canopy-logo.png` for the static version when reduced motion is enabled.
+  - Let users tap to open the map. Keep the landing page visible until they tap. Once the user taps, user is taken to sign-in page and once authenticated, continue to the map.
+  - Use both assets as the visual reference for shared styles across the app. Apply simple, light-weight green typography (`#398009`) on white or cream (`#FCF8F0`) backgrounds to the landing page, sign-in, navigation, map controls and other screens.
+
+- [X] 23. Manual checkpoint — Landing page and nearby pins
+  - Start the local services with `docker compose up` and load the Johannesburg demo pins using the database seed.
+  - Manually start `Pixel_10_Pro` in Android Studio Device Manager. In Extended Controls → Location, set the current location to Johannesburg (latitude `-26.2041`, longitude `28.0473`).
+  - Cold-launch the app and verify that the Canopy logo animates first on a white or cream background and waits for a tap.
+  - Tap through, sign in if prompted and grant location access. Verify that the map opens centered on the emulator's current location with several seeded pins visible nearby, without panning or searching.
+  - Check that the typography, colors and map controls match the landing page before starting task 24.
+
+- [x] 24. Location search
+  - [x] 24.1 Implement `searchLocations` resolver
     - Wire to geocoding adapter (`LocalFixtureAdapter` in local env)
     - Validate query length and limit
     - Pass user proximity hint when provided
     - _Requirements: 6.6, 2.6_
-  - [ ] 22.2 Implement location search UI in `MapScreen`
+  - [x] 24.2 Implement location search UI in `MapScreen`
     - Add search bar with debounced input (~300ms)
     - Show results dropdown from `SearchLocations` query
     - On selection, animate map to result coordinate or fit to result bounds
     - Show temporary highlight marker at searched location
     - Add clear (X) button and search history (last 5 searches)
     - _Requirements: 2.5, 2.6_
-  - [ ]* 22.3 Write unit tests for search input validation
+  - [x]* 24.3 Write unit tests for search input validation
     - Test trimming, minimum 2-character requirement, limit bounds
     - _Requirements: 6.5_
 
-- [ ] 23. Pin filtering
-  - [ ] 23.1 Implement filter panel UI in `MapScreen`
+- [ ] 25. Pin filtering
+  - [ ] 25.1 Implement filter panel UI in `MapScreen`
     - Add filter icon button that opens a bottom sheet
     - Render category multi-select chips (from `ViewerBootstrap` cache)
     - Render content type chips (IMAGE, AUDIO, VIDEO, TEXT)
@@ -296,32 +308,32 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Apply all filters in one `MapPins` query on panel close
     - Show active filter badge on filter icon when any filter is active
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [ ] 23.2 Add `creatorId` filter support to `pinsInBounds` resolver
+  - [ ] 25.2 Add `creatorId` filter support to `pinsInBounds` resolver
     - Enforce that `creatorId` must match authenticated user unless admin
     - Include `creatorId` in Redis cache key
     - _Requirements: 5.1_
-  - [ ] 23.3 Implement "Reset filters" control
+  - [ ] 25.3 Implement "Reset filters" control
     - Single tap clears all active filters and reloads unfiltered viewport
     - _Requirements: 5.11_
-  - [ ]* 23.4 Write property test for filter combinations
+  - [ ]* 25.4 Write property test for filter combinations
     - For any combination of category, content kind, and creator filters, all returned pins must satisfy every active filter
     - _Requirements: 5.7_
 
-- [ ] 24. Checkpoint — Filtering
+- [ ] 26. Checkpoint — Filtering
   - Run `docker compose up` and verify:
     - Filter panel opens and shows categories from seed data
     - Selecting a content type filter shows only matching pins
     - "My Pins only" shows only pins created by the signed-in user
     - Active filter badge appears on the filter icon
 
-- [ ] 25. Pin detail view
-  - [ ] 25.1 Implement `pin` query resolver
+- [ ] 27. Pin detail view
+  - [ ] 27.1 Implement `pin` query resolver
     - Load pin with contents, creator, category, and media metadata
     - Enforce visibility rules (private pins only to creator/admin)
     - Sign media URLs at resolver time
     - Cache detail projection in Redis with short TTL
     - _Requirements: 4.1, 4.2_
-  - [ ] 25.2 Implement `PinDetail` screen in mobile app
+  - [ ] 27.2 Implement `PinDetail` screen in mobile app
     - Show title, category, creator username, avatar, bio snippet, and creation date
     - Render content items in sort order
     - Image viewer with pan/zoom controls
@@ -330,170 +342,181 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Text content in readable format with category indication
     - Make creator name/avatar tappable to navigate to `ProfileScreen`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
-  - [ ]* 25.3 Write unit tests for visibility authorization in `pin` resolver
+  - [ ]* 27.3 Write unit tests for visibility authorization in `pin` resolver
     - Test public pin visible to all, private pin only to creator and admin
     - _Requirements: 12.4_
 
-- [ ] 26. Content creation — text pin
-  - [ ] 26.1 Add plus (+) button to `MapScreen`
+- [ ] 28. Content creation — text pin
+  - [ ] 28.1 Add plus (+) button to `MapScreen`
     - Prominent FAB button that opens pin placement mode
     - Allow user to tap map to choose a coordinate for the new pin
     - _Requirements: 2.9, 2.10, 3.1_
-  - [ ] 26.2 Implement `CreatePin` mutation resolver
+  - [ ] 28.2 Implement `CreatePin` mutation resolver
     - Validate category exists and is active
     - Validate content array (at least one item, text ≤ 1000 chars)
     - Insert pin and pin_content rows in one transaction
     - Invalidate affected viewport cache keys in Redis
     - _Requirements: 3.7, 3.8, 6.2_
-  - [ ] 26.3 Implement text-only pin creation UI
+  - [ ] 28.3 Implement text-only pin creation UI
     - Show upload sheet with title, category selector, and text input
     - Validate input client-side before sending `CreatePin` mutation
     - Show optimistic draft pin on map, replace with server pin on response
     - _Requirements: 3.1, 3.2, 3.6, 3.7_
-  - [ ]* 26.4 Write property test for `CreatePin` resolver
+  - [ ]* 28.4 Write property test for `CreatePin` resolver
     - For any valid pin input, the created pin must be retrievable via `pin(id)` with matching data
     - _Requirements: 3.8_
 
-- [ ] 27. Checkpoint — Text pin creation
+- [ ] 29. Checkpoint — Text pin creation
   - Run `docker compose up` and verify:
     - Plus button is visible on map
     - User can place a pin and submit a text note
     - New pin appears on map immediately after creation
 
-- [ ] 28. Content creation — media upload
-  - [ ] 28.1 Implement `requestMediaUpload` resolver
+- [ ] 30. Content creation — media upload
+  - [ ] 30.1 Implement `requestMediaUpload` resolver
     - Validate content type and byte size against allowed limits
     - Check upload rate limit via Redis
     - Insert `media_asset` and `upload_session` rows
     - Return short-lived signed PUT URL from MinIO
     - _Requirements: 3.3, 3.4, 3.5_
-  - [ ] 28.2 Implement `completeMediaUpload` resolver
+  - [ ] 30.2 Implement `completeMediaUpload` resolver
     - Verify object exists in MinIO
     - Validate checksum when provided
     - Mark `media_asset` as `UPLOADED`
     - Expire upload session cache
     - _Requirements: 3.3, 3.4, 3.5_
-  - [ ] 28.3 Implement media upload UI in mobile app
+  - [ ] 30.3 Implement media upload UI in mobile app
     - Add camera, photo library, and file picker using `react-native-image-picker`
     - Show upload progress bar during direct-to-MinIO PUT
     - Handle network interruptions with retry using idempotency key
     - Show clear error messages for files exceeding size limits
     - After `completeMediaUpload` succeeds, wire `mediaAssetId` into `CreatePin`
     - _Requirements: 3.3, 3.4, 3.5, 3.9, 3.10, 8.3_
-  - [ ]* 28.4 Write property test for media upload lifecycle
+  - [ ]* 30.4 Write property test for media upload lifecycle
     - For any valid media upload, status must transition UPLOAD_REQUESTED → UPLOADED after `completeMediaUpload`
     - _Requirements: 3.3_
 
-- [ ] 29. Checkpoint — Media pin creation
+- [ ] 31. Checkpoint — Media pin creation
   - Run `docker compose up` and verify:
     - User can select an image from photo library and create a pin
     - Upload progress bar is visible during upload
     - Pin with image thumbnail appears on map after creation
     - Uploaded file visible in MinIO console at `http://localhost:9001`
 
-- [ ] 30. Edit and delete pins
-  - [ ] 30.1 Implement `updatePin` mutation resolver
+- [ ] 32. Edit and delete pins
+  - [ ] 32.1 Implement `updatePin` mutation resolver
     - Authorize owner or admin
     - Update pin and content rows in a transaction
     - Mark replaced media as cleanup-pending
     - Invalidate relevant Redis cache keys
     - _Requirements: 6.7_
-  - [ ] 30.2 Implement `deletePin` mutation resolver
+  - [ ] 32.2 Implement `deletePin` mutation resolver
     - Soft delete: set `pin.deleted_at`
     - Mark unreferenced media as cleanup-pending
     - Invalidate Redis cache keys
     - Return `deletedPinId` only
     - _Requirements: 6.7, 12.4, 12.5_
-  - [ ] 30.3 Implement `MyPins` screen
+  - [ ] 32.3 Implement `MyPins` screen
     - Use `myPins` query with cursor pagination
     - Show pin grid with thumbnail, title, category, visibility badge
     - Add edit and delete actions per pin
     - _Requirements: 6.7_
-  - [ ] 30.4 Implement edit pin UI
+  - [ ] 32.4 Implement edit pin UI
     - Edit sheet pre-filled with current pin data
     - Support metadata edits (title, category, visibility) and content replacement
     - Send only changed fields in `UpdatePin` mutation
     - _Requirements: 6.7_
-  - [ ]* 30.5 Write property test for soft delete
+  - [ ]* 32.5 Write property test for soft delete
     - For any deleted pin, it must not appear in `pinsInBounds` or `myPins` results for non-admin users
     - _Requirements: 12.4_
 
-- [ ] 31. User profile and bio
-  - [ ] 31.1 Implement `updateMyProfile` resolver
+- [ ] 33. User profile and bio
+  - [ ] 33.1 Implement `updateMyProfile` resolver
     - Validate unique username, bio ≤ 500 chars, avatar ownership
     - Update `user_profile` row
     - _Requirements: 14.1, 14.2, 14.3_
-  - [ ] 31.2 Implement `ProfileScreen` in mobile app
+  - [ ] 33.2 Implement `ProfileScreen` in mobile app
     - Show avatar, username, display name, bio, and pin grid
     - Load profile data via `ViewerProfile` operation (reuse `me` for own profile)
     - Load pin list separately for progressive rendering
     - Show "Edit profile" button on own profile; hide on other users' profiles
     - Show "Show on map" button on other users' profiles
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.9, 13.10, 14.4, 14.5_
-  - [ ] 31.3 Implement `EditProfileScreen`
+  - [ ] 33.3 Implement `EditProfileScreen`
     - Fields: username, display name, bio (with 500-char counter), avatar picker
     - Submit via `UpdateMyProfile` mutation
     - Reflect changes immediately on profile screen
     - _Requirements: 14.1, 14.6_
-  - [ ] 31.4 Wire creator tap in `PinDetailScreen` to `ProfileScreen`
+  - [ ] 33.4 Wire creator tap in `PinDetailScreen` to `ProfileScreen`
     - Tapping creator name or avatar navigates to `ProfileScreen` with that user's ID
     - _Requirements: 4.7_
-  - [ ] 31.5 Implement "Show on map" on `ProfileScreen`
+  - [ ] 33.5 Implement "Show on map" on `ProfileScreen`
     - Navigates to `MapScreen` and sets `creatorId` filter to profile user's ID
     - Active filter badge shows "Pins by @username"
     - _Requirements: 4.8, 4.9, 4.10_
-  - [ ]* 31.6 Write property test for bio validation
+  - [ ]* 33.6 Write property test for bio validation
     - For any bio string exceeding 500 characters, `updateMyProfile` must return a validation error
     - _Requirements: 14.3_
 
-- [ ] 32. Checkpoint — Profiles and author flow
+- [ ] 34. Checkpoint — Profiles and author flow
   - Run `docker compose up` and verify:
     - User can edit their bio and see it on their profile
     - Tapping a creator on a pin detail navigates to their profile showing their bio
     - "Show on map" from a profile filters the map to that creator's pins
     - "My Pins only" toggle in filter panel shows only the signed-in user's pins
 
-- [ ] 33. Category management (admin)
-  - [ ] 33.1 Implement `createCategory` and `updateCategory` mutation resolvers
+- [ ] 35. Category management (admin)
+  - [ ] 35.1 Implement `createCategory` and `updateCategory` mutation resolvers
     - Enforce admin role claim from JWT
     - Validate slug uniqueness, required fields
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
-  - [ ] 33.2 Scaffold `apps/admin` as a minimal React web app
+  - [ ] 35.2 Scaffold `apps/admin` as a minimal React web app
     - Initialise with Vite + React + TypeScript
     - Add Apollo Client pointing at local API
     - Add `AdminCategoryList`, `CreateCategory`, `UpdateCategory` screens
     - _Requirements: 9.4_
-  - [ ] 33.3 Add `admin` service to `docker-compose.yml`
+  - [ ] 35.3 Add `admin` service to `docker-compose.yml`
     - Expose on documented local port (e.g. `3001`)
     - Hot-reload via Vite dev server
     - _Requirements: 11.2, 11.5, 11.6_
-  - [ ]* 33.4 Write integration tests for category admin operations
+  - [ ]* 35.4 Write integration tests for category admin operations
     - Test create, update, deactivate, and backward compatibility with existing pins
 
-- [ ] 34. Checkpoint — Admin and categories
+- [ ] 36. Checkpoint — Admin and categories
   - Run `docker compose up` and verify:
     - Admin console accessible at `http://localhost:3001`
     - Admin user can create a new category via the console
     - New category appears immediately in the mobile app filter panel
 
-- [ ] 35. Security hardening
-  - [ ] 35.1 Add input validation and sanitization middleware to `apps/api`
+- [ ] 37. Security hardening
+  - [ ] 37.1 Add input validation and sanitization middleware to `apps/api`
     - Add `zod` or `joi` for all GraphQL input validation
     - Sanitize all string inputs to prevent XSS/injection
     - _Requirements: 12.3_
-  - [ ] 35.2 Add HTTPS/TLS configuration
+  - [ ] 37.2 Add HTTPS/TLS configuration
     - Configure TLS termination via reverse proxy (nginx) in `docker-compose.yml`
     - Add `nginx` service with self-signed cert for local HTTPS testing
     - _Requirements: 12.1_
-  - [ ] 35.3 Enforce authorization on all mutations
+  - [ ] 37.3 Enforce authorization on all mutations
     - Audit every resolver for correct `@auth` directive application
     - Verify users can only modify their own content (pins, profile, media)
     - _Requirements: 12.4_
-  - [ ]* 35.4 Write property tests for authorization rules
+  - [ ]* 37.4 Write property tests for authorization rules
     - For any pin, only the creator or an admin should be able to update or delete it
     - _Requirements: 12.4_
 
-- [ ] 36. Final checkpoint — Full local environment
+- [ ] 38. Social authentication configuration and verification
+  - [ ] 38.1 Configure Google, Facebook and Apple in Keycloak
+    - Register Canopy with each provider and configure the Keycloak redirect URI for each environment.
+    - Replace placeholder credentials with secrets supplied outside source control and enable the providers in Keycloak.
+    - _Requirements: 1.2, 1.3, 1.4_
+  - [ ] 38.2 Enable and verify each mobile sign-in button
+    - Enable each button only where its provider is configured. Keep unavailable providers visible and disabled.
+    - Test first-time and returning sign-in through each provider. Verify profile creation or linking, session restoration and return to the map.
+    - Verify cancellation and failed sign-in return to a usable sign-in screen. Confirm email sign-in still works with the seeded test user.
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
+
+- [ ] 39. Final checkpoint — Full local environment
   - Run `docker compose up` and verify the complete stack:
     - All services start: api, postgres, redis, minio, keycloak, mobile, admin, nginx
     - User can sign in, open on the map, search for a location, place a pin with media, filter by content type, view a creator profile, and delete their own pin
