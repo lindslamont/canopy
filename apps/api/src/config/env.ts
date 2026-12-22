@@ -48,6 +48,7 @@ export interface Config {
 
 export interface S3Config {
   endpoint: string;
+  publicEndpoint?: string;
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
@@ -65,17 +66,19 @@ export interface RedisConfig {
   defaultTtlSeconds: number;
 }
 
-export type GeocodingAdapterName = 'fixture' | 'nominatim';
+export type GeocodingAdapterName = 'fixture' | 'photon' | 'nominatim';
 
 export interface GeocodingConfig {
   adapter: GeocodingAdapterName;
   fixturePath: string;
+  photonBaseUrl?: string;
   nominatimBaseUrl: string;
   nominatimUserAgent: string;
   maxResults: number;
 }
 
 export function getConfig(): Config {
+  const provider = process.env.GEOCODING_ADAPTER;
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
     port: parseInt(process.env.API_PORT ?? '4000', 10),
@@ -94,8 +97,8 @@ export function getConfig(): Config {
     oidcAudience: process.env.OIDC_AUDIENCE ?? '',
     oidcExpectedIssuer: process.env.OIDC_EXPECTED_ISSUER ?? '',
     geocoding: {
-      adapter:
-        process.env.GEOCODING_ADAPTER === 'nominatim' ? 'nominatim' : 'fixture',
+      adapter: provider === 'photon' || provider === 'nominatim' ? provider : 'fixture',
+      photonBaseUrl: process.env.PHOTON_BASE_URL,
       fixturePath:
         process.env.GEOCODING_FIXTURE_PATH ??
         './apps/api/src/geocoding/fixtures/locations.json',
@@ -113,6 +116,7 @@ export function getConfig(): Config {
       defaultTtlSeconds: parseInt(process.env.REDIS_DEFAULT_TTL_SECONDS ?? '60', 10),
     },
     s3: {
+      publicEndpoint: process.env.S3_PUBLIC_ENDPOINT,
       endpoint: process.env.S3_ENDPOINT ?? 'http://localhost:9000',
       region: process.env.S3_REGION ?? 'us-east-1',
       accessKeyId: process.env.S3_ACCESS_KEY_ID ?? 'minioadmin',

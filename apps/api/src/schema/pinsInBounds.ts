@@ -37,7 +37,7 @@ function decodeCursor(
 // Compare point geometry to rectangular bounds (geography edges curve at high latitudes).
 const viewportSql = `
   WITH visible AS (
-    SELECT p.id, p.category_id, p.creator_user_id, p.created_at,
+    SELECT p.id, p.title, p.category_id, p.creator_user_id, p.created_at,
            ST_X(p.location::geometry) AS lon, ST_Y(p.location::geometry) AS lat,
            pc.kind, pc.media_asset_id,
            CASE $10::text
@@ -76,7 +76,7 @@ const viewportSql = `
     WHERE $14::numeric IS NULL OR (rank,cell) > ($14,$15::text)
     ORDER BY rank,cell LIMIT $16
   )
-  SELECT g.*, p.id, p.created_at, p.kind, m.thumbnail_object_key, a.object_key AS avatar,
+  SELECT g.*, p.id, p.title, p.created_at, p.kind, m.thumbnail_object_key, a.object_key AS avatar,
          json_build_object('id',u.id,'username',u.username,'displayName',u.display_name,
            'bio',u.bio,'createdAt',u.created_at) AS creator,
          json_build_object('id',c.id,'slug',c.slug,'name',c.name,'color',c.color,
@@ -109,6 +109,7 @@ async function readPage(params: unknown[], limit: number, zoom: number) {
     } else {
       pins.push({
         id: row.id,
+        title: row.title,
         coordinate,
         category: row.category,
         createdAt: row.created_at,
@@ -137,6 +138,23 @@ async function readPage(params: unknown[], limit: number, zoom: number) {
         : null,
     },
   };
+}
+
+// Every zoom, filter and pagination cursor inside the viewport can be affected.
+// Round the point just like the key so a boundary point is never excluded.
+export async function invalidatePinViewports(point: { latitude: number; longitude: number }) {
+  const x = Number(point.longitude.toFixed(4));
+  const y = Number(point.latitude.toFixed(4));
+  await getRedisCache().invalidatePattern('pins:*', key => {
+    try {
+      const [, , bounds] = JSON.parse(key.slice('pins:'.length));
+      const [west, south, east, north] = bounds.map(Number);
+      if (y < south || y > north) return false;
+      return west < east ? x >= west && x <= east : x >= west || x <= east;
+    } catch {
+      return true;
+    }
+  });
 }
 
 export async function pinsInBounds(input: PinsInput, user: AuthenticatedUser) {

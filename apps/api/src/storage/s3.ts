@@ -13,11 +13,12 @@ import { S3Config } from '../config/env';
 
 export class S3Storage {
   private client: S3Client;
+  private signer: S3Client;
   private config: S3Config;
 
   constructor(config: S3Config) {
     this.config = config;
-    this.client = new S3Client({
+    const options = {
       endpoint: config.endpoint,
       region: config.region,
       credentials: {
@@ -25,7 +26,11 @@ export class S3Storage {
         secretAccessKey: config.secretAccessKey,
       },
       forcePathStyle: config.forcePathStyle,
-    });
+    };
+    this.client = new S3Client(options);
+    this.signer = config.publicEndpoint
+      ? new S3Client({ ...options, endpoint: config.publicEndpoint })
+      : this.client;
   }
 
   /**
@@ -62,7 +67,7 @@ export class S3Storage {
       Bucket: this.config.mediaBucket,
       Key: key,
     });
-    return getSignedUrl(this.client, command, {
+    return getSignedUrl(this.signer, command, {
       expiresIn: expiresSeconds ?? this.config.presignedGetExpiresSeconds,
     });
   }

@@ -314,6 +314,7 @@ Lightweight pin for map rendering
 """
 type MapPin {
   id: ID!
+  title: String
   coordinate: GeoPoint!
   category: ContentCategory!
   creator: UserProfile!

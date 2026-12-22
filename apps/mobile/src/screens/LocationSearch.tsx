@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 16,
-    right: 16,
+    right: 76,
     zIndex: 5,
     backgroundColor: colors.white,
     borderRadius: 24,

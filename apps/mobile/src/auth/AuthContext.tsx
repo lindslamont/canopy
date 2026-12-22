@@ -15,10 +15,10 @@ import { signInWithOidc } from './oidc';
 import {
   clearAuthTokens,
   getStoredAuthTokens,
-  isAccessTokenExpired,
   storeAuthTokens,
 } from './tokenStorage';
-import type { AuthTokens, SocialProvider } from './types';
+import { watchSessionExpiry } from './session';
+import type { SocialProvider } from './types';
 
 interface AuthState {
   bootstrap: ViewerBootstrapQuery | null;
@@ -40,10 +40,6 @@ async function loadBootstrap(): Promise<ViewerBootstrapQuery> {
   return result.data;
 }
 
-function hasUsableAccessToken(tokens: AuthTokens | null): tokens is AuthTokens {
-  return !!tokens && !isAccessTokenExpired(tokens.accessTokenExpiresAt);
-}
-
 export function AuthProvider({ children }: React.PropsWithChildren) {
   const [bootstrap, setBootstrap] = useState<ViewerBootstrapQuery | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,18 +47,28 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
 
   useEffect(() => {
     let isMounted = true;
+    const unsubscribe = watchSessionExpiry(() => {
+      setBootstrap(null);
+      setError('Your session has expired. Please sign in again.');
+      void apolloClient.clearStore();
+    });
 
     async function restoreSession() {
       try {
         const tokens = await getStoredAuthTokens();
-        if (hasUsableAccessToken(tokens)) {
+        if (tokens) {
           const data = await loadBootstrap();
           if (isMounted) {
             setBootstrap(data);
           }
         }
       } catch {
-        await clearAuthTokens();
+        if (isMounted)
+          setError(
+            (previous) =>
+              previous ??
+              'Could not restore your session. Please sign in again.'
+          );
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -73,6 +79,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     restoreSession();
 
     return () => {
+      unsubscribe();
       isMounted = false;
     };
   }, []);
@@ -115,7 +122,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       signIn,
       signOut,
     }),
-    [bootstrap, error, isLoading, signIn, signOut],
+    [bootstrap, error, isLoading, signIn, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

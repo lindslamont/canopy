@@ -1,5 +1,5 @@
 import { colors } from '../theme';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import {
   CircleLayer,
@@ -10,6 +10,7 @@ import { useApolloClient } from '@apollo/client';
 import {
   MapPinsDocument,
   type MapPinsQuery,
+  type CreatePinMutation,
   type PinsInBoundsInput,
 } from '../graphql/generated/graphql';
 import type { Coordinate } from '../location/mapLocation';
@@ -18,9 +19,17 @@ type Markers = Pick<MapPinsQuery['pinsInBounds'], 'pins' | 'clusters'>;
 
 export function MapMarkers({
   input,
+  saved,
+  placing,
+  onPin,
+  onGroup,
   onCluster,
 }: {
   input: PinsInBoundsInput;
+  saved: CreatePinMutation['createPin'] | null;
+  placing: boolean;
+  onGroup: (pins: Markers['pins']) => void;
+  onPin: (id: string) => void;
   onCluster: (center: Coordinate, zoom: number) => void;
 }) {
   const client = useApolloClient();
@@ -28,6 +37,33 @@ export function MapMarkers({
 
   useEffect(() => {
     let active = true;
+    if (
+      saved &&
+      (!input.categoryIds?.length ||
+        input.categoryIds.includes(saved.category.id)) &&
+      (!input.contentKinds?.length || input.contentKinds.includes('TEXT'))
+    ) {
+      setMarkers((previous) =>
+        previous.pins.some((pin) => pin.id === saved.id)
+          ? previous
+          : {
+              ...previous,
+              pins: [
+                ...previous.pins,
+                {
+                  id: saved.id,
+                  title: saved.title,
+                  coordinate: saved.coordinate,
+                  category: saved.category,
+                  creator: saved.creator,
+                  createdAt: saved.createdAt,
+                  primaryContentKind: 'TEXT',
+                  thumbnailUrl: null,
+                },
+              ],
+            }
+      );
+    }
     async function load() {
       const pins = new Map<string, Markers['pins'][number]>();
       const clusters = new Map<string, Markers['clusters'][number]>();
@@ -61,23 +97,45 @@ export function MapMarkers({
     return () => {
       active = false;
     };
-  }, [client, input]);
+  }, [client, input, saved]);
 
+  // Zoom cannot separate stories that share an exact coordinate.
+  const groups = useMemo(() => {
+    const byPoint = new Map<string, Markers['pins']>();
+    for (const pin of markers.pins) {
+      const key = pin.coordinate.longitude + ',' + pin.coordinate.latitude;
+      const existing = byPoint.get(key);
+      if (existing) existing.push(pin);
+      else byPoint.set(key, [pin]);
+    }
+    return [...byPoint.values()];
+  }, [markers.pins]);
   return (
     <>
       <ShapeSource
         id="map-pins"
+        hitbox={{ width: 44, height: 44 }}
+        onPress={
+          placing
+            ? undefined
+            : ({ features }) => {
+                const id = features[0]?.properties?.pinId;
+                if (typeof id === 'string') onPin(id);
+              }
+        }
         shape={{
           type: 'FeatureCollection',
-          features: markers.pins.map(({ id, coordinate, category }) => ({
-            type: 'Feature' as const,
-            id,
-            geometry: {
-              type: 'Point' as const,
-              coordinates: [coordinate.longitude, coordinate.latitude],
-            },
-            properties: { color: category.color },
-          })),
+          features: groups
+            .filter((group) => group.length === 1)
+            .map(([{ id, coordinate, category }]) => ({
+              type: 'Feature' as const,
+              id,
+              geometry: {
+                type: 'Point' as const,
+                coordinates: [coordinate.longitude, coordinate.latitude],
+              },
+              properties: { pinId: id, color: category.color },
+            })),
         }}
       >
         <CircleLayer
@@ -90,6 +148,29 @@ export function MapMarkers({
           }}
         />
       </ShapeSource>
+      {groups
+        .filter((group) => group.length > 1)
+        .map((group) => {
+          const { coordinate, id } = group[0];
+          return (
+            <MarkerView
+              key={'group-' + id}
+              coordinate={[coordinate.longitude, coordinate.latitude]}
+            >
+              <Pressable
+                disabled={placing}
+                style={styles.cluster}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  'View ' + group.length + ' pins at this spot'
+                }
+                onPress={() => onGroup(group)}
+              >
+                <Text style={styles.count}>{group.length}</Text>
+              </Pressable>
+            </MarkerView>
+          );
+        })}
       {markers.clusters.map(({ id, coordinate, count }) => (
         <MarkerView
           key={id}
@@ -98,6 +179,7 @@ export function MapMarkers({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Zoom in on ${count} pins`}
+            disabled={placing}
             onPress={() => onCluster(coordinate, input.zoom + 2)}
             style={styles.cluster}
           >

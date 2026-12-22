@@ -1,3 +1,5 @@
+import { createPin, type CreatePinInput } from './createPin';
+import { pin, mediaFields, avatarUrl } from './pin';
 import { GraphQLError, GraphQLScalarType, Kind } from 'graphql';
 import type { AuthenticatedUser } from '../auth/jwt';
 import { getDbPool } from '../db/pool';
@@ -93,6 +95,8 @@ export const resolvers = {
   DateTime: DateTimeScalar,
   URL: URLScalar,
 
+  UserProfile: { avatarUrl },
+  MediaAsset: mediaFields,
   Query: {
     me: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
       const user = requireUser(context);
@@ -136,10 +140,8 @@ export const resolvers = {
     },
     pinsInBounds: (_parent: unknown, { input }: { input: PinsInput }, context: GraphQLContext) =>
       pinsInBounds(input, requireUser(context)),
-    pin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
+    pin: (_parent: unknown, { id }: { id: string }, context: GraphQLContext) =>
+      pin(id, requireUser(context)),
     myPins: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
       requireUser(context);
       notImplemented();
@@ -163,10 +165,8 @@ export const resolvers = {
       requireUser(context);
       notImplemented();
     },
-    createPin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
+    createPin: (_parent: unknown, { input }: { input: CreatePinInput }, context: GraphQLContext) =>
+      createPin(input, requireUser(context)),
     updatePin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
       requireUser(context);
       notImplemented();

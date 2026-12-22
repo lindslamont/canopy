@@ -52,6 +52,11 @@ function MapNavigator() {
         component={PinDetailScreen}
         options={{ title: 'Pin' }}
       />
+      <MapStack.Screen
+        name="CreatorProfile"
+        component={ProfileScreen}
+        options={{ title: 'Profile' }}
+      />
     </MapStack.Navigator>
   );
 }

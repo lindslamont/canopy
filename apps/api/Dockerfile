@@ -15,6 +15,7 @@ RUN npm install
 
 # Copy source code
 COPY apps/api/ ./apps/api/
+COPY seed-pins/seed-pins.md ./seed-pins/seed-pins.md
 COPY packages/graphql-schema/ ./packages/graphql-schema/
 
 # Run from the workspace root so ts-node-dev resolves hoisted node_modules correctly

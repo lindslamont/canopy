@@ -212,7 +212,97 @@ export class NominatimAdapter implements GeocodingAdapter {
   }
 }
 
+interface PhotonFeature {
+  geometry?: { type?: string; coordinates?: number[] };
+  properties?: Record<string, unknown>;
+}
+
+function validPoint(lon: number, lat: number): boolean {
+  return Number.isFinite(lon) && Math.abs(lon) <= 180 &&
+    Number.isFinite(lat) && Math.abs(lat) <= 90;
+}
+
+function photonResult(feature: PhotonFeature): LocationSearchResult | null {
+  const p = feature?.properties;
+  const geometry = feature?.geometry;
+  if (!p || geometry?.type !== 'Point' || !Array.isArray(geometry.coordinates)) return null;
+  const [longitude, latitude] = geometry.coordinates;
+  if (!validPoint(longitude, latitude) || !Number.isSafeInteger(p.osm_id) ||
+      typeof p.osm_type !== 'string' || !p.osm_type) return null;
+
+  const field = (key: string) => typeof p[key] === 'string' ? p[key].trim() : '';
+  const street = [field('housenumber'), field('street')].filter(Boolean).join(' ');
+  const parts = [field('name'), street, field('locality'), field('district'),
+    field('city'), field('state'), field('country')].filter(Boolean);
+  if (!parts.length) return null;
+
+  let bounds: GeoBounds | null = null;
+  if (Array.isArray(p.extent)) {
+    const [west, north, east, south] = p.extent;
+    if (validPoint(west, north) && validPoint(east, south) && west < east && south < north) {
+      bounds = { west, north, east, south };
+    }
+  }
+
+  return {
+    id: `photon:${p.osm_type}:${p.osm_id}`,
+    label: [...new Set(parts)].join(', '),
+    coordinate: { latitude, longitude },
+    bounds,
+    source: 'photon',
+  };
+}
+
+export class PhotonAdapter implements GeocodingAdapter {
+  constructor(
+    private readonly baseUrl = 'https://photon.komoot.io',
+    private readonly maxResults = DEFAULT_LIMIT,
+  ) {}
+
+  async searchLocations(
+    query: string,
+    proximity: GeoPoint | null = null,
+    limit = DEFAULT_LIMIT,
+  ): Promise<LocationSearchResult[]> {
+    const url = new URL(`${this.baseUrl.replace(/\/+$/, '')}/api/`);
+    url.searchParams.set('q', normalizeSearchQuery(query));
+    url.searchParams.set('limit', String(normalizeSearchLimit(limit, this.maxResults)));
+    if (proximity) {
+      // Bias results towards the area without forwarding an exact GPS fix.
+      url.searchParams.set('lat', proximity.latitude.toFixed(2));
+      url.searchParams.set('lon', proximity.longitude.toFixed(2));
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    let data: { features?: PhotonFeature[] };
+    try {
+      const response = await fetch(url, {
+        headers: { 'User-Agent': 'Canopy/1.0', Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`Photon request failed with status ${response.status}.`);
+      data = await response.json() as typeof data;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!Array.isArray(data?.features)) throw new Error('Invalid Photon response.');
+
+    const results = new Map<string, LocationSearchResult>();
+    for (const feature of data.features) {
+      const result = photonResult(feature);
+      if (result && !results.has(result.id)) results.set(result.id, result);
+      if (results.size === limit) break;
+    }
+    return [...results.values()];
+  }
+}
+
 export function createGeocodingAdapter(config: GeocodingConfig): GeocodingAdapter {
+  if (config.adapter === 'photon') {
+    return new PhotonAdapter(config.photonBaseUrl, config.maxResults);
+  }
+
   if (config.adapter === 'nominatim') {
     return new NominatimAdapter(
       config.nominatimBaseUrl,

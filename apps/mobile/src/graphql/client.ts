@@ -1,18 +1,19 @@
 import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
 import { setContext } from '@apollo/client/link/context';
 import { mobileConfig } from '../config/env';
-import { getStoredAccessToken } from '../auth/tokenStorage';
+import { sessionAccessToken } from '../auth/session';
 
 const httpLink = new HttpLink({
   uri: `${mobileConfig.apiUrl.replace(/\/+$/, '')}/graphql`,
 });
 
 const authLink = setContext(async (_, { headers }) => {
-  const token = await getStoredAccessToken();
+  const token = await sessionAccessToken();
+  if (!token) throw new Error('Please sign in to continue.');
   return {
     headers: {
       ...headers,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      authorization: `Bearer ${token}`,
     },
   };
 });

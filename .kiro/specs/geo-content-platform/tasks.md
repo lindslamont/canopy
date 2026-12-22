@@ -299,8 +299,8 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Test trimming, minimum 2-character requirement, limit bounds
     - _Requirements: 6.5_
 
-- [ ] 25. Pin filtering
-  - [ ] 25.1 Implement filter panel UI in `MapScreen`
+- [x] 25. Pin filtering
+  - [x] 25.1 Implement filter panel UI in `MapScreen`
     - Add filter icon button that opens a bottom sheet
     - Render category multi-select chips (from `ViewerBootstrap` cache)
     - Render content type chips (IMAGE, AUDIO, VIDEO, TEXT)
@@ -308,32 +308,32 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Apply all filters in one `MapPins` query on panel close
     - Show active filter badge on filter icon when any filter is active
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
-  - [ ] 25.2 Add `creatorId` filter support to `pinsInBounds` resolver
+  - [x] 25.2 Add `creatorId` filter support to `pinsInBounds` resolver
     - Enforce that `creatorId` must match authenticated user unless admin
     - Include `creatorId` in Redis cache key
     - _Requirements: 5.1_
-  - [ ] 25.3 Implement "Reset filters" control
+  - [x] 25.3 Implement "Reset filters" control
     - Single tap clears all active filters and reloads unfiltered viewport
     - _Requirements: 5.11_
-  - [ ]* 25.4 Write property test for filter combinations
+  - [x]* 25.4 Write property test for filter combinations
     - For any combination of category, content kind, and creator filters, all returned pins must satisfy every active filter
     - _Requirements: 5.7_
 
-- [ ] 26. Checkpoint — Filtering
+- [X] 26. Checkpoint — Filtering
   - Run `docker compose up` and verify:
     - Filter panel opens and shows categories from seed data
     - Selecting a content type filter shows only matching pins
     - "My Pins only" shows only pins created by the signed-in user
     - Active filter badge appears on the filter icon
 
-- [ ] 27. Pin detail view
-  - [ ] 27.1 Implement `pin` query resolver
+- [X] 27. Pin detail view
+  - [X] 27.1 Implement `pin` query resolver
     - Load pin with contents, creator, category, and media metadata
     - Enforce visibility rules (private pins only to creator/admin)
     - Sign media URLs at resolver time
     - Cache detail projection in Redis with short TTL
     - _Requirements: 4.1, 4.2_
-  - [ ] 27.2 Implement `PinDetail` screen in mobile app
+  - [X] 27.2 Implement `PinDetail` screen in mobile app
     - Show title, category, creator username, avatar, bio snippet, and creation date
     - Render content items in sort order
     - Image viewer with pan/zoom controls
@@ -342,27 +342,27 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - Text content in readable format with category indication
     - Make creator name/avatar tappable to navigate to `ProfileScreen`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
-  - [ ]* 27.3 Write unit tests for visibility authorization in `pin` resolver
+  - [X]* 27.3 Write unit tests for visibility authorization in `pin` resolver
     - Test public pin visible to all, private pin only to creator and admin
     - _Requirements: 12.4_
 
-- [ ] 28. Content creation — text pin
-  - [ ] 28.1 Add plus (+) button to `MapScreen`
+- [X] 28. Content creation — text pin
+  - [X] 28.1 Add plus (+) button to `MapScreen`
     - Prominent FAB button that opens pin placement mode
     - Allow user to tap map to choose a coordinate for the new pin
     - _Requirements: 2.9, 2.10, 3.1_
-  - [ ] 28.2 Implement `CreatePin` mutation resolver
+  - [X] 28.2 Implement `CreatePin` mutation resolver
     - Validate category exists and is active
     - Validate content array (at least one item, text ≤ 1000 chars)
     - Insert pin and pin_content rows in one transaction
     - Invalidate affected viewport cache keys in Redis
     - _Requirements: 3.7, 3.8, 6.2_
-  - [ ] 28.3 Implement text-only pin creation UI
+  - [X] 28.3 Implement text-only pin creation UI
     - Show upload sheet with title, category selector, and text input
     - Validate input client-side before sending `CreatePin` mutation
     - Show optimistic draft pin on map, replace with server pin on response
     - _Requirements: 3.1, 3.2, 3.6, 3.7_
-  - [ ]* 28.4 Write property test for `CreatePin` resolver
+  - [X]* 28.4 Write property test for `CreatePin` resolver
     - For any valid pin input, the created pin must be retrievable via `pin(id)` with matching data
     - _Requirements: 3.8_
 

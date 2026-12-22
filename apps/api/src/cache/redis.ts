@@ -57,7 +57,7 @@ export class RedisCache {
    * Delete all keys matching a glob-style pattern using SCAN + DEL.
    * Uses SCAN to avoid blocking the server on large key spaces.
    */
-  async invalidatePattern(pattern: string): Promise<void> {
+  async invalidatePattern(pattern: string, matches?: (key: string) => boolean): Promise<void> {
     let cursor = '0';
     do {
       const [nextCursor, keys] = await this.client.scan(
@@ -68,8 +68,9 @@ export class RedisCache {
         100,
       );
       cursor = nextCursor;
-      if (keys.length > 0) {
-        await this.client.del(...keys);
+      const affected = matches ? keys.filter(matches) : keys;
+      if (affected.length > 0) {
+        await this.client.del(...affected);
       }
     } while (cursor !== '0');
   }

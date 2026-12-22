@@ -2,6 +2,7 @@ query MapPins($input: PinsInBoundsInput!) {
   pinsInBounds(input: $input) {
     pins {
       id
+      title
       thumbnailUrl
       primaryContentKind
       createdAt
@@ -39,49 +40,53 @@ query MapPins($input: PinsInBoundsInput!) {
   }
 }
 
-query PinDetail($id: ID!) {
-  pin(id: $id) {
+fragment PinFields on Pin {
+  id
+  title
+  visibility
+  createdAt
+  updatedAt
+  coordinate {
+    latitude
+    longitude
+  }
+  category {
     id
-    title
-    visibility
+    slug
+    name
+    color
+    icon
+  }
+  creator {
+    id
+    username
+    displayName
+    bio
+    avatarUrl
     createdAt
-    updatedAt
-    coordinate {
-      latitude
-      longitude
-    }
-    category {
-      id
-      slug
-      name
-      color
-      icon
-    }
-    creator {
-      id
-      username
-      displayName
-      bio
-      avatarUrl
-      createdAt
-    }
-    contents {
+  }
+  contents {
+    id
+    kind
+    text
+    caption
+    sortOrder
+    createdAt
+    media {
       id
       kind
-      text
-      caption
-      sortOrder
-      createdAt
-      media {
-        id
-        kind
-        status
-        contentType
-        byteSize
-        originalUrl
-        thumbnailUrl
-      }
+      status
+      contentType
+      byteSize
+      originalUrl
+      thumbnailUrl
     }
+  }
+}
+
+query PinDetail($id: ID!) {
+  pin(id: $id) {
+    ...PinFields
   }
 }
 
@@ -111,10 +116,7 @@ query MyPins($input: MyPinsInput) {
 
 mutation CreatePin($input: CreatePinInput!) {
   createPin(input: $input) {
-    id
-    title
-    visibility
-    createdAt
+    ...PinFields
   }
 }
 

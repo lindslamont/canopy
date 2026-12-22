@@ -1,5 +1,17 @@
+import { PinPicker, type MapPins } from './PinPicker';
+import { botanicalMapStyle } from './botanicalMapStyle';
+import { TextPinComposer } from './TextPinComposer';
+import type { CreatePinMutation } from '../graphql/generated/graphql';
+import type { StackNavigationProp } from '@react-navigation/stack';
+import type { MapStackParamList } from '../navigation/types';
 import { colors, type } from '../theme';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -21,6 +33,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { useAuth } from '../auth/AuthContext';
 import { LocationSearch, type Place } from './LocationSearch';
+import { noFilters, PinFilterButton } from './PinFilterButton';
 import { MapMarkers } from './MapMarkers';
 import { mapViewport } from './mapViewport';
 import {
@@ -32,7 +45,11 @@ import {
   type Coordinate,
 } from '../location/mapLocation';
 
-export function MapScreen() {
+export function MapScreen({
+  navigation,
+}: {
+  navigation: Pick<StackNavigationProp<MapStackParamList, 'Map'>, 'navigate'>;
+}) {
   const { bootstrap } = useAuth();
   const userId = bootstrap?.me?.id;
   const [proximity, setProximity] = useState<Coordinate | null>(null);
@@ -41,6 +58,30 @@ export function MapScreen() {
   const mapRef = useRef<MapViewRef>(null);
   const [viewport, setViewport] =
     useState<ReturnType<typeof mapViewport>>(null);
+  const [filters, setFilters] = useState(noFilters);
+  const [choices, setChoices] = useState<MapPins>([]);
+  const [placing, setPlacing] = useState(false);
+  const [draft, setDraft] = useState<Coordinate | null>(null);
+  const [savingColor, setSavingColor] = useState<string | null>(null);
+  const [saved, setSaved] = useState<CreatePinMutation['createPin'] | null>(
+    null
+  );
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const mapInput = useMemo(() => {
+    if (!viewport || !userId) return null;
+    return {
+      ...viewport,
+      categoryIds: filters.categoryIds.length ? filters.categoryIds : null,
+      contentKinds: filters.contentKinds.length ? filters.contentKinds : null,
+      creatorId: filters.mine ? userId : null,
+    };
+  }, [viewport, filters, userId]);
+
   const cameraRef = useRef<CameraRef>(null);
   const [center, setCenter] = useState<Coordinate>(DEFAULT_MAP_CENTER);
   const [zoomLevel, setZoomLevel] = useState(DEFAULT_WORLD_ZOOM);
@@ -165,7 +206,13 @@ export function MapScreen() {
     <View style={styles.container}>
       <MapView
         ref={mapRef}
-        onPress={() => Keyboard.dismiss()}
+        onPress={({ geometry }) => {
+          Keyboard.dismiss();
+          if (!placing || geometry.type !== 'Point') return;
+          const [longitude, latitude] = geometry.coordinates;
+          setDraft({ latitude, longitude });
+          setPlacing(false);
+        }}
         onDidFinishLoadingMap={loadViewport}
         regionDidChangeDebounceTime={250}
         onRegionDidChange={({ properties }) =>
@@ -174,7 +221,7 @@ export function MapScreen() {
         attributionEnabled
         compassEnabled
         logoEnabled={false}
-        mapStyle={openStreetMapStyle}
+        mapStyle={botanicalMapStyle}
         style={styles.map}
         testID="map-view"
       >
@@ -186,7 +233,39 @@ export function MapScreen() {
           }}
         />
         <UserLocation visible={canShowUserLocation} />
-        {viewport && <MapMarkers input={viewport} onCluster={moveCamera} />}
+        {mapInput && (
+          <MapMarkers
+            input={mapInput}
+            saved={saved}
+            placing={placing}
+            onGroup={setChoices}
+            onCluster={moveCamera}
+            onPin={(pinId) => navigation.navigate('PinDetail', { pinId })}
+          />
+        )}
+        {draft && (
+          <ShapeSource
+            id="draft-pin"
+            shape={{
+              type: 'Feature',
+              properties: {},
+              geometry: {
+                type: 'Point',
+                coordinates: [draft.longitude, draft.latitude],
+              },
+            }}
+          >
+            <CircleLayer
+              id="draft-dot"
+              style={{
+                circleRadius: 11,
+                circleColor: savingColor || colors.green,
+                circleStrokeWidth: 3,
+                circleStrokeColor: colors.white,
+              }}
+            />
+          </ShapeSource>
+        )}
         {highlight && (
           <ShapeSource
             id="search-location"
@@ -224,7 +303,14 @@ export function MapScreen() {
           </ShapeSource>
         )}
       </MapView>
-      {userId && (
+      {!!choices.length && (
+        <PinPicker
+          pins={choices}
+          onClose={() => setChoices([])}
+          onPin={(pinId) => navigation.navigate('PinDetail', { pinId })}
+        />
+      )}
+      {!placing && userId && (
         <LocationSearch
           key={userId}
           userId={userId}
@@ -233,7 +319,73 @@ export function MapScreen() {
         />
       )}
 
-      {showLocationBanner ? (
+      {!placing && bootstrap?.me && (
+        <PinFilterButton
+          categories={bootstrap.categories}
+          filters={filters}
+          onApply={setFilters}
+        />
+      )}
+
+      {userId && !placing && !draft && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add pin"
+          style={styles.add}
+          onPress={() => {
+            Keyboard.dismiss();
+            setHighlight(null);
+            setNotice('');
+            setPlacing(true);
+          }}
+        >
+          <Text style={styles.plus}>+</Text>
+        </Pressable>
+      )}
+      {placing && (
+        <View style={styles.prompt}>
+          <Text style={type.body}>Tap the map to place your pin</Text>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() => setPlacing(false)}
+          >
+            <Text style={type.body}>Cancel</Text>
+          </Pressable>
+        </View>
+      )}
+      {draft && bootstrap && (
+        <TextPinComposer
+          coordinate={draft}
+          categories={bootstrap.categories}
+          saving={!!savingColor}
+          onCancel={() => setDraft(null)}
+          onSaving={setSavingColor}
+          onSaved={(pin) => {
+            setSavingColor(null);
+            setDraft(null);
+            setSaved(pin);
+            const hidden =
+              (filters.categoryIds.length &&
+                !filters.categoryIds.includes(pin.category.id)) ||
+              (filters.contentKinds.length &&
+                !filters.contentKinds.includes('TEXT'));
+            setNotice(
+              hidden ? 'Pin saved. Your filters hide it.' : 'Pin saved'
+            );
+          }}
+        />
+      )}
+      {(notice || savingColor) && (
+        <View pointerEvents="none" style={styles.prompt}>
+          {savingColor && <ActivityIndicator color={colors.green} />}
+          <Text accessibilityLiveRegion="polite" style={type.body}>
+            {savingColor ? 'Saving pin...' : notice}
+          </Text>
+        </View>
+      )}
+
+      {!placing && showLocationBanner ? (
         <SafeAreaView style={styles.bannerContainer}>
           <View style={styles.banner}>
             <Text style={styles.bannerText}>
@@ -279,26 +431,32 @@ export function MapScreen() {
   );
 }
 
-const openStreetMapStyle = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      attribution: 'OpenStreetMap contributors',
-    },
-  },
-  layers: [
-    {
-      id: 'osm',
-      type: 'raster',
-      source: 'osm',
-    },
-  ],
-};
-
 const styles = StyleSheet.create({
+  add: {
+    position: 'absolute',
+    left: 20,
+    bottom: 24,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+  },
+  plus: { ...type.title, fontSize: 36, color: colors.white, lineHeight: 42 },
+  prompt: {
+    position: 'absolute',
+    top: 14,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    backgroundColor: colors.white,
+    padding: 14,
+    borderRadius: 24,
+    elevation: 5,
+  },
   banner: {
     alignSelf: 'center',
     backgroundColor: colors.white,

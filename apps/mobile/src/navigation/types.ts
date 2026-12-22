@@ -1,9 +1,15 @@
+import type { PinDetailQuery } from '../graphql/generated/graphql';
+
 export type AuthStackParamList = {
   Auth: undefined;
 };
 
 export type MapStackParamList = {
   Map: undefined;
+  CreatorProfile: {
+    userId: string;
+    creator: NonNullable<PinDetailQuery['pin']>['creator'];
+  };
   PinDetail: { pinId: string };
 };
 

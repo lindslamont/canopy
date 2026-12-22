@@ -180,6 +180,44 @@ integration('pinsInBounds', () => {
     );
   }, 30000);
 
+  it('keeps combined category, primary kind and creator filters isolated in cached pin and cluster results', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.subarray(categories, { minLength: 1 }),
+        fc.subarray(kinds, { minLength: 1 }),
+        async (categoryIds, contentKinds) => {
+          // Use identical viewports and roles, varying only the creator.
+          for (const creatorId of [null, ...users]) {
+            const input = {
+              bounds: world,
+              categoryIds,
+              contentKinds,
+              creatorId,
+            };
+            const expected = fixtures.filter(
+              (p) =>
+                !p.deleted &&
+                categoryIds.includes(p.category) &&
+                contentKinds.includes(p.kind) &&
+                (!creatorId || creatorId === p.creator)
+            );
+            const detail = await query({ ...input, zoom: 14 }, true);
+            expect(detail.pins.map((p) => p.id).sort()).toEqual(
+              expected.map((p) => p.id).sort()
+            );
+            const overview = await query({ ...input, zoom: 0 }, true);
+            const count = overview.clusters.reduce(
+              (sum, cluster) => sum + cluster.count,
+              overview.pins.length
+            );
+            expect(count).toBe(expected.length);
+          }
+        }
+      ),
+      { numRuns: 30 }
+    );
+  }, 30000);
+
   it('clusters only visible pins at low zoom and isolates cached pages by role and exact bounds', async () => {
     const input = { bounds: world, zoom: 1 };
     for (const admin of [true, false]) {
