@@ -47,10 +47,13 @@ import {
 
 export function MapScreen({
   navigation,
+  route,
 }: {
   navigation: Pick<StackNavigationProp<MapStackParamList, 'Map'>, 'navigate'>;
+  route?: { params?: MapStackParamList['Map'] };
 }) {
   const { bootstrap } = useAuth();
+  const author = route?.params?.author;
   const userId = bootstrap?.me?.id;
   const [proximity, setProximity] = useState<Coordinate | null>(null);
   const [highlight, setHighlight] = useState<Place | null>(null);
@@ -78,7 +81,8 @@ export function MapScreen({
       ...viewport,
       categoryIds: filters.categoryIds.length ? filters.categoryIds : null,
       contentKinds: filters.contentKinds.length ? filters.contentKinds : null,
-      creatorId: filters.mine ? userId : null,
+      creatorId: filters.mine ? userId : (filters.author?.id ?? null),
+      publicCreatorOnly: !!filters.author,
     };
   }, [viewport, filters, userId]);
 
@@ -170,6 +174,17 @@ export function MapScreen({
     };
   }, [loadUserLocation]);
 
+  useEffect(() => {
+    if (!author) return;
+    setFilters({ ...noFilters, author });
+    setChoices([]);
+    setHighlight(null);
+    if (author.center) {
+      cameraRevision.current++;
+      applyLocation(author.center, USER_LOCATION_ZOOM);
+    }
+  }, [applyLocation, author]);
+
   const updateViewport = useCallback(
     (bounds: RegionPayload['visibleBounds'], zoom: number) => {
       const next = mapViewport(bounds, zoom);
@@ -235,6 +250,7 @@ export function MapScreen({
         <UserLocation visible={canShowUserLocation} />
         {mapInput && (
           <MapMarkers
+            key={mapInput.creatorId ?? 'all'}
             input={mapInput}
             saved={saved}
             placing={placing}
@@ -327,6 +343,22 @@ export function MapScreen({
         />
       )}
 
+      {!placing && filters.author && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'Clear filter for @' + filters.author.username}
+          style={styles.authorBadge}
+          onPress={() =>
+            setFilters((current) => ({ ...current, author: undefined }))
+          }
+        >
+          <Text numberOfLines={1} style={styles.authorLabel}>
+            Pins by @{filters.author.username}
+          </Text>
+          <Text style={type.label}>{'\u00d7'}</Text>
+        </Pressable>
+      )}
+
       {userId && !placing && !draft && (
         <Pressable
           accessibilityRole="button"
@@ -366,10 +398,11 @@ export function MapScreen({
             setDraft(null);
             setSaved(pin);
             const hidden =
+              !!filters.author ||
               (filters.categoryIds.length &&
                 !filters.categoryIds.includes(pin.category.id)) ||
               (filters.contentKinds.length &&
-                !filters.contentKinds.includes('TEXT'));
+                !filters.contentKinds.includes(pin.contents[0].kind));
             setNotice(
               hidden ? 'Pin saved. Your filters hide it.' : 'Pin saved'
             );
@@ -385,7 +418,7 @@ export function MapScreen({
         </View>
       )}
 
-      {!placing && showLocationBanner ? (
+      {!placing && !filters.author && showLocationBanner ? (
         <SafeAreaView style={styles.bannerContainer}>
           <View style={styles.banner}>
             <Text style={styles.bannerText}>
@@ -432,6 +465,25 @@ export function MapScreen({
 }
 
 const styles = StyleSheet.create({
+  authorBadge: {
+    position: 'absolute',
+    top: 73,
+    left: 16,
+    right: 76,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    elevation: 3,
+  },
+  authorLabel: { ...type.body, flexShrink: 1 },
   add: {
     position: 'absolute',
     left: 20,

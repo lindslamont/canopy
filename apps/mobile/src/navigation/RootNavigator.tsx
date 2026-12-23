@@ -8,7 +8,7 @@ import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { MapScreen } from '../screens/MapScreen';
 import { MyPinsScreen } from '../screens/MyPinsScreen';
 import { PinDetailScreen } from '../screens/PinDetailScreen';
-import { ProfileScreen } from '../screens/ProfileScreen';
+import { CreatorProfileScreen, ProfileScreen } from '../screens/ProfileScreen';
 import { useAuth } from '../auth/AuthContext';
 import type {
   AuthStackParamList,
@@ -54,7 +54,7 @@ function MapNavigator() {
       />
       <MapStack.Screen
         name="CreatorProfile"
-        component={ProfileScreen}
+        component={CreatorProfileScreen}
         options={{ title: 'Profile' }}
       />
     </MapStack.Navigator>

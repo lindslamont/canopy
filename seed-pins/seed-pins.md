@@ -146,6 +146,8 @@ Traditional accounts alone cannot establish clinical effectiveness or safety. Av
 
 ## 04 — The giant of Paulshof
 
+![The blue gum in Paulshof.](big-giant.jpeg)
+
 **🌳 Trees · Ecology · Living heritage**
 
 📍 [The big blue gum, Braamfontein Spruit, Paulshof](https://www.google.com/maps/search/?api=1&query=-26.0253889%2C28.0581389) · 26°01'31.4"S 28°03'29.3"E
@@ -336,6 +338,8 @@ When I think of home, these are the things I remember.
 
 ## 09 — For a little way
 
+![Water flowing over rocks at the confluence.](confluence.jpeg)
+
 **🪶 Poetry · Water · Paulshof**
 
 📍 [Braamfontein Spruit and Sandspruit confluence, Paulshof](https://www.google.com/maps/search/?api=1&query=-26.0273611%2C28.0572778) · 26°01'38.5"S 28°03'26.2"E
@@ -369,6 +373,8 @@ When I think of home, these are the things I remember.
 `#Confluence #Paulshof #BraamfonteinSpruit #Sandspruit #Poetry`
 
 ## 10 — A place in the amen
+
+![Trees reflected in the water.](<Image (7).jpeg>)
 
 **🕊️ Faith · Community · Living heritage**
 
@@ -418,6 +424,8 @@ In March 2026, leaders of one church told *Fourways Review* that their congregat
 
 ## 11 — A season in a bottle
 
+![Honey bees in the evening light.](mead.jpeg)
+
 **🍯 Honey · Mead making · Local craft**
 
 📍 [Beekeepers Hub, 1 Airdlin Rd, Paulshof, Johannesburg, 2191](https://www.google.com/maps/search/?api=1&query=Beekeepers+Hub+1+Airdlin+Rd+Paulshof+Johannesburg+2191)
@@ -445,6 +453,10 @@ For approximately 3.8 litres before bottling losses, gather 1.4 kg of local hone
 `#Paulshof #BeekeepersHub #Mead #LocalHoney`
 
 ## 12 — A bee’s map of Paulshof
+
+![A bee approaching a flower head.](bee-food.jpeg)
+
+![A bee on a sunflower.](bee-food-2.jpeg)
 
 **🐝 African honey bees · Indigenous plants · Urban gardens**
 

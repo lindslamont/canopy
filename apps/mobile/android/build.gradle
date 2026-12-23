@@ -25,6 +25,10 @@ buildscript {
 // Align native libraries with JDK 17, including MapLibre's Java records.
 subprojects { module ->
     module.pluginManager.withPlugin('com.android.library') {
+        // The Android photo picker contracts require Activity 1.7 or newer.
+        if (module.name == 'react-native-image-picker') {
+            module.dependencies.add('implementation', 'androidx.activity:activity:1.8.1')
+        }
         module.androidComponents.finalizeDsl { dsl ->
             // AGP 8.1 cannot desugar MapLibre's Java record during library dexing.
             if (module.name == 'maplibre_maplibre-react-native') {

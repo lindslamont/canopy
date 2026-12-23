@@ -218,6 +218,29 @@ integration('pinsInBounds', () => {
     );
   }, 30000);
 
+  it('allows a public creator filter without revealing their private pins', async () => {
+    const input = {
+      bounds: world,
+      zoom: 14,
+      creatorId: users[1],
+      includeClusters: false,
+    };
+    const expected = fixtures
+      .filter((p) => p.creator === users[1] && !p.deleted && !p.private)
+      .map((p) => p.id)
+      .sort();
+    for (const admin of [false, true]) {
+      const page = await query({ ...input, publicCreatorOnly: true }, admin);
+      expect(page.pins.map((p) => p.id).sort()).toEqual(expected);
+    }
+    const adminPage = await query(input, true);
+    expect(
+      adminPage.pins.some((p) =>
+        fixtures.some((f) => f.id === p.id && f.private)
+      )
+    ).toBe(true);
+  });
+
   it('clusters only visible pins at low zoom and isolates cached pages by role and exact bounds', async () => {
     const input = { bounds: world, zoom: 1 };
     for (const admin of [true, false]) {

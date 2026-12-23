@@ -115,7 +115,9 @@ export function PinDetailScreen({
           ) : (
             <PinMedia item={item} retry={retry} />
           )}
-          {!!item.caption && <Text style={styles.caption}>{item.caption}</Text>}
+          {!!item.caption && (
+            <Text style={styles.caption}>{linkedText(item.caption)}</Text>
+          )}
         </View>
       ))}
     </ScrollView>

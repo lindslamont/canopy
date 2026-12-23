@@ -1,11 +1,19 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { Coordinate } from '../location/mapLocation';
 import type { PinDetailQuery } from '../graphql/generated/graphql';
 
 export type AuthStackParamList = {
   Auth: undefined;
 };
 
+export interface CreatorFilter {
+  id: string;
+  username: string;
+  center?: Coordinate;
+}
+
 export type MapStackParamList = {
-  Map: undefined;
+  Map: { author?: CreatorFilter } | undefined;
   CreatorProfile: {
     userId: string;
     creator: NonNullable<PinDetailQuery['pin']>['creator'];
@@ -23,7 +31,7 @@ export type MyPinsStackParamList = {
 };
 
 export type MainTabParamList = {
-  MapTab: undefined;
+  MapTab: NavigatorScreenParams<MapStackParamList> | undefined;
   MyPinsTab: undefined;
-  ProfileTab: undefined;
+  ProfileTab: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };

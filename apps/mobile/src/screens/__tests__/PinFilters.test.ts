@@ -1,3 +1,5 @@
+jest.mock('react-native-image-picker', () => ({}));
+jest.mock('react-native-document-picker', () => ({}));
 import React from 'react';
 import { Modal, Pressable, Switch, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -5,6 +7,10 @@ import { MapScreen } from '../MapScreen';
 import { MapPinsDocument } from '../../graphql/generated/graphql';
 
 const mockClient = { query: jest.fn(), mutate: jest.fn() };
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useIsFocused: () => true,
+}));
 jest.mock('@apollo/client', () => ({ useApolloClient: () => mockClient }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -235,6 +241,7 @@ it('validates notes and replaces the draft with the returned pin, then reloads t
   });
   const pin = {
     id: 'saved',
+    contents: [{ kind: 'TEXT' }],
     coordinate: { longitude: 28.05, latitude: -26.2 },
     category: { id: 'recipes', color: '#e67e22' },
   };
@@ -291,4 +298,40 @@ it('lets the viewer open each story sharing the same point', async () => {
   expect(
     tree.root.findAllByProps({ accessibilityLabel: 'Dismiss pins' })
   ).toHaveLength(0);
+});
+
+it('applies a public creator filter from a profile and clears it from the map', async () => {
+  await act(async () => {
+    tree.update(
+      React.createElement(MapScreen, {
+        navigation: { navigate },
+        route: {
+          params: { author: { id: 'other-creator', username: 'walker' } },
+        },
+      })
+    );
+  });
+  expect(mockClient.query.mock.calls.at(-1)?.[0].variables.input).toMatchObject(
+    {
+      creatorId: 'other-creator',
+      publicCreatorOnly: true,
+    }
+  );
+  const badge = tree.root.findByProps({
+    accessibilityLabel: 'Clear filter for @walker',
+  });
+  expect(
+    badge
+      .findAllByType(Text)
+      .some(
+        (node) => [node.props.children].flat().join('') === 'Pins by @walker'
+      )
+  ).toBe(true);
+  await press('Clear filter for @walker');
+  expect(mockClient.query.mock.calls.at(-1)?.[0].variables.input).toMatchObject(
+    {
+      creatorId: null,
+      publicCreatorOnly: false,
+    }
+  );
 });

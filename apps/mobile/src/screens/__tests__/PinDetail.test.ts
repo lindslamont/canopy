@@ -5,6 +5,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { PinDetailScreen } from '../PinDetailScreen';
 
 const mockQuery = jest.fn();
+jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('@apollo/client', () => ({
   useQuery: (...args: unknown[]) => mockQuery(...args),
 }));

@@ -1,11 +1,12 @@
 import { colors } from '../theme';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text } from 'react-native';
 import {
   CircleLayer,
   MarkerView,
   ShapeSource,
 } from '@maplibre/maplibre-react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useApolloClient } from '@apollo/client';
 import {
   MapPinsDocument,
@@ -33,16 +34,24 @@ export function MapMarkers({
   onCluster: (center: Coordinate, zoom: number) => void;
 }) {
   const client = useApolloClient();
+  const focused = useIsFocused();
+  const displayedSave = useRef<string | null>(null);
   const [markers, setMarkers] = useState<Markers>({ pins: [], clusters: [] });
 
   useEffect(() => {
+    if (!focused) return;
     let active = true;
     if (
       saved &&
+      saved.id !== displayedSave.current &&
+      (!input.creatorId || input.creatorId === saved.creator?.id) &&
+      (!input.publicCreatorOnly || saved.visibility === 'PUBLIC') &&
       (!input.categoryIds?.length ||
         input.categoryIds.includes(saved.category.id)) &&
-      (!input.contentKinds?.length || input.contentKinds.includes('TEXT'))
+      (!input.contentKinds?.length ||
+        input.contentKinds.includes(saved.contents[0].kind))
     ) {
+      displayedSave.current = saved.id;
       setMarkers((previous) =>
         previous.pins.some((pin) => pin.id === saved.id)
           ? previous
@@ -57,8 +66,8 @@ export function MapMarkers({
                   category: saved.category,
                   creator: saved.creator,
                   createdAt: saved.createdAt,
-                  primaryContentKind: 'TEXT',
-                  thumbnailUrl: null,
+                  primaryContentKind: saved.contents[0].kind,
+                  thumbnailUrl: saved.contents[0].media?.thumbnailUrl ?? null,
                 },
               ],
             }
@@ -97,7 +106,7 @@ export function MapMarkers({
     return () => {
       active = false;
     };
-  }, [client, input, saved]);
+  }, [client, focused, input, saved]);
 
   // Zoom cannot separate stories that share an exact coordinate.
   const groups = useMemo(() => {
@@ -149,6 +158,35 @@ export function MapMarkers({
         />
       </ShapeSource>
       {groups
+        .filter((group) => group.length === 1 && group[0].thumbnailUrl)
+        .map(([pin]) => (
+          <MarkerView
+            key={'preview-' + pin.id}
+            style={styles.preview}
+            coordinate={[pin.coordinate.longitude, pin.coordinate.latitude]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              style={styles.preview}
+              accessibilityLabel={pin.title || 'Image pin'}
+              disabled={placing}
+              onPress={() => onPin(pin.id)}
+            >
+              <Image
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 21,
+                  borderWidth: 3,
+                  borderColor: pin.category.color,
+                  backgroundColor: colors.white,
+                }}
+                source={{ uri: pin.thumbnailUrl }}
+              />
+            </Pressable>
+          </MarkerView>
+        ))}
+      {groups
         .filter((group) => group.length > 1)
         .map((group) => {
           const { coordinate, id } = group[0];
@@ -192,6 +230,7 @@ export function MapMarkers({
 }
 
 const styles = StyleSheet.create({
+  preview: { width: 42, height: 42 },
   cluster: {
     alignItems: 'center',
     justifyContent: 'center',

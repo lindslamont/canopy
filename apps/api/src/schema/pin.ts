@@ -21,8 +21,8 @@ export interface Detail {
   contents: { media: Media | null }[];
 }
 
-export const detailSql = `
-  SELECT p.id, p.title, p.visibility, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
+export const pinProjectionSql = `
+  SELECT p.id, p.title, p.visibility, p.created_at AS "createdAt", p.created_at::text AS "createdCursor", p.updated_at AS "updatedAt",
     json_build_object('longitude', ST_X(p.location::geometry),
                       'latitude', ST_Y(p.location::geometry)) AS coordinate,
     json_build_object('id', c.id, 'slug', c.slug, 'name', c.name, 'color', c.color,
@@ -53,6 +53,11 @@ export const detailSql = `
   JOIN user_profile u ON u.id = p.creator_user_id AND u.deleted_at IS NULL
   LEFT JOIN media_asset a ON a.id = u.avatar_media_asset_id AND a.status = 'READY'
     AND a.deleted_at IS NULL AND a.owner_user_id = u.id
+`;
+
+export const detailSql =
+  pinProjectionSql +
+  `
   WHERE p.id = $1 AND p.deleted_at IS NULL AND p.updated_at = $2
     AND p.visibility = $3 AND p.creator_user_id = $4
 `;
@@ -64,7 +69,7 @@ export async function pin(id: string, user: AuthenticatedUser) {
   const {
     rows: [access],
   } = await db.query(
-    `SELECT p.visibility, p.creator_user_id, p.updated_at::text AS version
+    `SELECT p.visibility, p.creator_user_id, p.updated_at::text AS version, u.updated_at::text AS "profileVersion"
      FROM pin p JOIN user_profile u ON u.id = p.creator_user_id
      WHERE p.id = $1 AND p.deleted_at IS NULL AND u.deleted_at IS NULL`,
     [id]
@@ -80,9 +85,14 @@ export async function pin(id: string, user: AuthenticatedUser) {
   const key = 'pin:' + id.toLowerCase();
   const cache = getRedisCache();
   const cached = await cache
-    .get<{ version: string; detail: Detail }>(key)
+    .get<{ version: string; profileVersion?: string; detail: Detail }>(key)
     .catch(() => null);
-  if (cached && cached.version === access.version) return cached.detail;
+  if (
+    cached &&
+    cached.version === access.version &&
+    cached.profileVersion === access.profileVersion
+  )
+    return cached.detail;
 
   const {
     rows: [detail],
@@ -94,7 +104,15 @@ export async function pin(id: string, user: AuthenticatedUser) {
   ]);
   if (!detail) return null;
   await cache
-    .set(key, { version: access.version, detail }, 30)
+    .set(
+      key,
+      {
+        version: access.version,
+        profileVersion: access.profileVersion,
+        detail,
+      },
+      30
+    )
     .catch(() => undefined);
   return detail;
 }

@@ -99,6 +99,13 @@ query MyPins($input: MyPinsInput) {
         title
         visibility
         createdAt
+        contents {
+          id
+          media {
+            id
+            thumbnailUrl
+          }
+        }
         category {
           id
           name
@@ -122,10 +129,7 @@ mutation CreatePin($input: CreatePinInput!) {
 
 mutation UpdatePin($input: UpdatePinInput!) {
   updatePin(input: $input) {
-    id
-    title
-    visibility
-    updatedAt
+    ...PinFields
   }
 }
 

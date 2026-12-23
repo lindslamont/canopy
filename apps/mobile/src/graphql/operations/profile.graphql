@@ -1,10 +1,57 @@
+fragment ProfileFields on UserProfile {
+  id
+  username
+  displayName
+  bio
+  avatarUrl
+  createdAt
+}
+
+query ViewerProfile($id: ID!, $other: Boolean!) {
+  me @skip(if: $other) {
+    ...ProfileFields
+  }
+  userProfile(id: $id) @include(if: $other) {
+    ...ProfileFields
+  }
+}
+
+query ProfilePins($id: ID!, $input: MyPinsInput) {
+  profilePins(userId: $id, input: $input) {
+    edges {
+      cursor
+      node {
+        id
+        title
+        visibility
+        createdAt
+        coordinate {
+          latitude
+          longitude
+        }
+        category {
+          id
+          name
+          color
+        }
+        contents {
+          id
+          media {
+            id
+            thumbnailUrl
+          }
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
 mutation UpdateMyProfile($input: UpdateMyProfileInput!) {
   updateMyProfile(input: $input) {
-    id
-    username
-    displayName
-    bio
-    avatarUrl
-    createdAt
+    ...ProfileFields
   }
 }

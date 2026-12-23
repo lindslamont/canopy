@@ -12,6 +12,7 @@ export interface AuthenticatedUser {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  avatarKey?: string | null;
   createdAt: Date;
   roles: string[];
   claims: JwtPayload;
@@ -135,9 +136,12 @@ async function getOrCreateUserProfile(
   const pool = getDbPool();
   const existing = await pool.query(
     `
-    SELECT id, auth_subject, username, display_name, bio, created_at
-    FROM user_profile
-    WHERE auth_subject = $1 AND deleted_at IS NULL
+    SELECT u.id, u.auth_subject, u.username, u.display_name, u.bio, u.created_at,
+           a.object_key AS avatar_key
+    FROM user_profile u
+    LEFT JOIN media_asset a ON a.id=u.avatar_media_asset_id AND a.owner_user_id=u.id
+      AND a.kind='IMAGE' AND a.status='READY' AND a.deleted_at IS NULL
+    WHERE u.auth_subject = $1 AND u.deleted_at IS NULL
     `,
     [subject],
   );
@@ -151,6 +155,7 @@ async function getOrCreateUserProfile(
       displayName: row.display_name,
       bio: row.bio,
       avatarUrl: null,
+      avatarKey: row.avatar_key,
       createdAt: row.created_at,
       roles,
       claims,

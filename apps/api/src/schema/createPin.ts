@@ -1,25 +1,27 @@
-import { GraphQLError } from 'graphql';
+import { mutationId } from './mutationId';
+import {
+  attachPinMedia,
+  invalidPinInput,
+  isUuid,
+  lockPinMedia,
+  normalizePinContents,
+  requireActiveCategory,
+  validateCoordinate,
+  type Coordinate,
+  type PinContentInput,
+} from './pinWrite';
 import type { AuthenticatedUser } from '../auth/jwt';
 import { getDbPool } from '../db/pool';
 import { detailSql, type Detail } from './pin';
 import { invalidatePinViewports } from './pinsInBounds';
 
 export interface CreatePinInput {
-  coordinate: { latitude: number; longitude: number };
+  coordinate: Coordinate;
   categoryId: string;
+  idempotencyKey?: string | null;
   title?: string | null;
   visibility?: 'PUBLIC' | 'PRIVATE' | null;
-  contents: {
-    kind: string;
-    text?: string | null;
-    mediaAssetId?: string | null;
-    caption?: string | null;
-    sortOrder?: number | null;
-  }[];
-}
-
-function invalid(message: string): never {
-  throw new GraphQLError(message, { extensions: { code: 'BAD_USER_INPUT' } });
+  contents: PinContentInput[];
 }
 
 export async function createPin(
@@ -27,45 +29,43 @@ export async function createPin(
   user: AuthenticatedUser
 ) {
   const { latitude, longitude } = input.coordinate;
-  if (
-    !Number.isFinite(latitude) ||
-    Math.abs(latitude) > 90 ||
-    !Number.isFinite(longitude) ||
-    Math.abs(longitude) > 180
-  ) {
-    invalid('Choose a valid location on the map.');
-  }
-  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(input.categoryId)) {
-    invalid('Choose an active category.');
-  }
-  if (!input.contents.length) invalid('Add at least one note.');
-  const orders = new Set<number>();
-  const notes = input.contents.map((item, index) => {
-    if (item.kind !== 'TEXT' || item.mediaAssetId != null)
-      invalid('Only text notes are supported.');
-    if (!item.text?.trim() || Array.from(item.text).length > 1000) {
-      invalid('Enter a note of up to 1,000 characters.');
-    }
-    const order = item.sortOrder ?? index;
-    if (orders.has(order)) invalid('Each note needs a unique sort order.');
-    orders.add(order);
-    return { body: item.text, caption: item.caption, position: order };
-  });
+  validateCoordinate(input.coordinate);
+  if (!isUuid(input.categoryId)) invalidPinInput('Choose an active category.');
+  const notes = normalizePinContents(input.contents);
 
   const client = await getDbPool().connect();
   let detail: Detail;
   try {
     await client.query('BEGIN');
-    const category = await client.query(
-      'SELECT id FROM content_category WHERE id = $1 AND is_active FOR SHARE',
-      [input.categoryId]
+    const id = await mutationId(client, 'pin', user.id, input.idempotencyKey);
+    if (input.idempotencyKey) {
+      const existing = await client.query(
+        'SELECT updated_at::text AS version, visibility FROM pin WHERE id=$1 AND creator_user_id=$2 AND deleted_at IS NULL',
+        [id, user.id]
+      );
+      if (existing.rows.length) {
+        const prior = existing.rows[0];
+        const read = await client.query<Detail>(detailSql, [
+          id,
+          prior.version,
+          prior.visibility,
+          user.id,
+        ]);
+        await client.query('COMMIT');
+        return read.rows[0];
+      }
+    }
+    await requireActiveCategory(client, input.categoryId);
+    await lockPinMedia(
+      client,
+      notes.flatMap(({ asset }) => (asset ? [asset] : []))
     );
-    if (!category.rows.length) invalid('Choose an active category.');
+    await attachPinMedia(client, user.id, notes);
     const {
       rows: [row],
     } = await client.query(
-      `INSERT INTO pin (creator_user_id, category_id, title, visibility, location)
-       VALUES ($1, $2, $3, $4, ST_SetSRID(ST_Point($5, $6), 4326)::geography)
+      `INSERT INTO pin (creator_user_id, category_id, title, visibility, location,id)
+       VALUES ($1, $2, $3, $4, ST_SetSRID(ST_Point($5, $6), 4326)::geography,$7)
        RETURNING id, updated_at::text AS version, visibility`,
       [
         user.id,
@@ -74,12 +74,13 @@ export async function createPin(
         input.visibility ?? 'PUBLIC',
         longitude,
         latitude,
+        id,
       ]
     );
     await client.query(
-      `INSERT INTO pin_content (pin_id, kind, text_body, caption, sort_order)
-       SELECT $1, 'TEXT', body, caption, position
-       FROM jsonb_to_recordset($2::jsonb) AS notes(body text, caption text, position int)`,
+      `INSERT INTO pin_content (pin_id, kind, text_body, caption, sort_order,media_asset_id)
+       SELECT $1, kind, body, caption, position, asset
+       FROM jsonb_to_recordset($2::jsonb) AS notes(kind text,body text, caption text, position int,asset uuid)`,
       [row.id, JSON.stringify(notes)]
     );
     const result = await client.query<Detail>(detailSql, [

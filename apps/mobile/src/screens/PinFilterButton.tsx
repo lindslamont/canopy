@@ -15,12 +15,14 @@ import type {
   ContentKind,
   ViewerBootstrapQuery,
 } from '../graphql/generated/graphql';
+import type { CreatorFilter } from '../navigation/types';
 import { colors, type } from '../theme';
 
 export interface PinFilters {
   categoryIds: string[];
   contentKinds: ContentKind[];
   mine: boolean;
+  author?: CreatorFilter;
 }
 
 export const noFilters: PinFilters = {
@@ -46,7 +48,7 @@ function count(filters: PinFilters) {
   return (
     filters.categoryIds.length +
     filters.contentKinds.length +
-    Number(filters.mine)
+    Number(filters.mine || !!filters.author)
   );
 }
 
@@ -207,7 +209,13 @@ export function PinFilterButton({ categories, filters, onApply }: Props) {
                   <Switch
                     accessibilityLabel="My Pins only"
                     value={draft.mine}
-                    onValueChange={(mine) => setDraft({ ...draft, mine })}
+                    onValueChange={(mine) =>
+                      setDraft({
+                        ...draft,
+                        mine,
+                        author: mine ? undefined : draft.author,
+                      })
+                    }
                     trackColor={{ false: colors.border, true: colors.green }}
                     thumbColor={colors.white}
                   />

@@ -1,3 +1,7 @@
+import { userProfile, updateMyProfile, type UpdateMyProfileInput } from './profile';
+import { myPins, profilePins, type MyPinsInput } from './myPins';
+import { updatePin, deletePin, type UpdatePinInput } from './editPin';
+import { mediaAsset, requestMediaUpload, completeMediaUpload, type UploadInput, type CompleteInput } from './mediaUpload';
 import { createPin, type CreatePinInput } from './createPin';
 import { pin, mediaFields, avatarUrl } from './pin';
 import { GraphQLError, GraphQLScalarType, Kind } from 'graphql';
@@ -106,9 +110,16 @@ export const resolvers = {
         displayName: user.displayName,
         bio: user.bio,
         avatarUrl: user.avatarUrl,
+        avatarKey: user.avatarKey,
         createdAt: user.createdAt,
       };
     },
+    userProfile: (_parent: unknown, { id }: { id: string }, context: GraphQLContext) => {
+      requireUser(context);
+      return userProfile(id);
+    },
+    profilePins: (_parent: unknown, { userId, input }: { userId: string; input?: MyPinsInput | null }, context: GraphQLContext) =>
+      profilePins(userId, input, requireUser(context)),
     searchLocations: (
       _parent: unknown,
       { input }: { input: LocationSearchInput },
@@ -142,39 +153,24 @@ export const resolvers = {
       pinsInBounds(input, requireUser(context)),
     pin: (_parent: unknown, { id }: { id: string }, context: GraphQLContext) =>
       pin(id, requireUser(context)),
-    myPins: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
-    mediaAsset: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
+    myPins: (_parent: unknown, { input }: { input?: MyPinsInput | null }, context: GraphQLContext) =>
+      myPins(input, requireUser(context)),
+    mediaAsset: (_parent: unknown, { id }: {id:string}, context:GraphQLContext) => mediaAsset(id,requireUser(context)),
   },
 
   Mutation: {
-    updateMyProfile: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
-    requestMediaUpload: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
-    completeMediaUpload: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
+    updateMyProfile: (_parent: unknown, { input }: { input: UpdateMyProfileInput }, context: GraphQLContext) =>
+      updateMyProfile(input, requireUser(context)),
+    requestMediaUpload: (_parent: unknown, {input}: {input:UploadInput}, context:GraphQLContext) =>
+      requestMediaUpload(input, requireUser(context)),
+    completeMediaUpload: (_parent: unknown, {input}: {input:CompleteInput}, context:GraphQLContext) =>
+      completeMediaUpload(input, requireUser(context)),
     createPin: (_parent: unknown, { input }: { input: CreatePinInput }, context: GraphQLContext) =>
       createPin(input, requireUser(context)),
-    updatePin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
-    deletePin: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
-      requireUser(context);
-      notImplemented();
-    },
+    updatePin: (_parent: unknown, { input }: { input: UpdatePinInput }, context: GraphQLContext) =>
+      updatePin(input, requireUser(context)),
+    deletePin: (_parent: unknown, { id }: { id: string }, context: GraphQLContext) =>
+      deletePin(id, requireUser(context)),
     createCategory: (_parent: unknown, _args: unknown, context: GraphQLContext) => {
       requireAdmin(context);
       notImplemented();

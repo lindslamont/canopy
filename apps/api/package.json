@@ -30,7 +30,8 @@
     "jsonwebtoken": "^9.0.3",
     "jwks-rsa": "^4.1.0",
     "node-pg-migrate": "^8.0.4",
-    "pg": "^8.22.0"
+    "pg": "^8.22.0",
+    "sharp": "0.34.5"
   },
   "devDependencies": {
     "@types/cors": "^2.8.0",

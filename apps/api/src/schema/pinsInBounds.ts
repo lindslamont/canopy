@@ -1,4 +1,5 @@
 import { GraphQLError } from 'graphql';
+import { isUuid } from './pinWrite';
 import type { AuthenticatedUser } from '../auth/jwt';
 import { getRedisCache } from '../cache/redis';
 import { getDbPool } from '../db/pool';
@@ -10,6 +11,7 @@ export interface PinsInput {
   categoryIds?: string[] | null;
   contentKinds?: string[] | null;
   creatorId?: string | null;
+  publicCreatorOnly?: boolean | null;
   after?: string | null;
   sort?: 'NEWEST' | 'OLDEST' | 'NEAREST' | null;
   limit?: number | null;
@@ -56,6 +58,7 @@ const viewportSql = `
       AND ($7::uuid[] IS NULL OR p.category_id = ANY($7))
       AND ($8::text[] IS NULL OR pc.kind = ANY($8))
       AND ($9::uuid IS NULL OR p.creator_user_id = $9)
+      AND (NOT $17::boolean OR p.visibility = 'PUBLIC')
       AND CASE WHEN $1::float8 <= $3::float8 THEN
         ST_Intersects(p.location::geometry, ST_MakeEnvelope($1,$2,$3,$4,4326))
       ELSE
@@ -142,10 +145,13 @@ async function readPage(params: unknown[], limit: number, zoom: number) {
 
 // Every zoom, filter and pagination cursor inside the viewport can be affected.
 // Round the point just like the key so a boundary point is never excluded.
-export async function invalidatePinViewports(point: { latitude: number; longitude: number }) {
+export async function invalidatePinViewports(point: {
+  latitude: number;
+  longitude: number;
+}) {
   const x = Number(point.longitude.toFixed(4));
   const y = Number(point.latitude.toFixed(4));
-  await getRedisCache().invalidatePattern('pins:*', key => {
+  await getRedisCache().invalidatePattern('pins:*', (key) => {
     try {
       const [, , bounds] = JSON.parse(key.slice('pins:'.length));
       const [west, south, east, north] = bounds.map(Number);
@@ -162,7 +168,12 @@ export async function pinsInBounds(input: PinsInput, user: AuthenticatedUser) {
   const { zoom } = input;
   const limit = input.limit ?? 250;
   const admin = user.roles.includes('admin');
-  if (input.creatorId != null && input.creatorId !== user.id && !admin) {
+  const creator = input.creatorId?.toLowerCase() ?? null;
+  const publicCreatorOnly = input.publicCreatorOnly === true;
+  if (creator && !isUuid(creator)) invalid('Choose a valid creator.');
+  if (publicCreatorOnly && !creator)
+    invalid('Choose a creator for the public pin filter.');
+  if (creator != null && creator !== user.id && !admin && !publicCreatorOnly) {
     throw new GraphQLError('Cannot filter by another creator.', {
       extensions: { code: 'FORBIDDEN' },
     });
@@ -188,7 +199,6 @@ export async function pinsInBounds(input: PinsInput, user: AuthenticatedUser) {
   const kinds = input.contentKinds?.length
     ? [...new Set(input.contentKinds)].sort()
     : null;
-  const creator = input.creatorId ?? null;
   const sort = input.sort ?? 'NEWEST';
   const cursor = decodeCursor(input.after);
   const center = (west + east + (west > east ? 360 : 0)) / 2;
@@ -210,6 +220,7 @@ export async function pinsInBounds(input: PinsInput, user: AuthenticatedUser) {
       cellSize,
       limit,
       cursor,
+      publicCreatorOnly,
     ]);
   type CachedPage = {
     exact: string;
@@ -233,6 +244,7 @@ export async function pinsInBounds(input: PinsInput, user: AuthenticatedUser) {
       cellSize,
       ...cursor,
       limit + 1,
+      publicCreatorOnly,
     ],
     limit,
     zoom

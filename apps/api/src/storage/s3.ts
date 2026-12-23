@@ -19,6 +19,7 @@ export class S3Storage {
   constructor(config: S3Config) {
     this.config = config;
     const options = {
+      requestChecksumCalculation: 'WHEN_REQUIRED' as const,
       endpoint: config.endpoint,
       region: config.region,
       credentials: {
@@ -43,13 +44,16 @@ export class S3Storage {
     key: string,
     contentType: string,
     expiresSeconds?: number,
+    byteSize?: number,
   ): Promise<string> {
     const command = new PutObjectCommand({
       Bucket: this.config.mediaBucket,
       Key: key,
       ContentType: contentType,
+      ContentLength: byteSize,
     });
-    return getSignedUrl(this.client, command, {
+    return getSignedUrl(this.signer, command, {
+      signableHeaders: new Set(['content-type', 'content-length']),
       expiresIn: expiresSeconds ?? this.config.presignedPutExpiresSeconds,
     });
   }

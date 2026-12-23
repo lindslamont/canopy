@@ -46,7 +46,13 @@
 			</dict>
 		</dict>
 	</dict>
-	<key>NSLocationWhenInUseUsageDescription</key>
+	<key>NSCameraUsageDescription</key>
+    <string>Take photos and videos for your pins.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Record audio with videos for your pins.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose photos and videos for your pins.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
 	<string>Geo Content uses your location to center the map near you.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

@@ -355,6 +355,8 @@ input PinsInBoundsInput {
   categoryIds: [ID!]
   contentKinds: [ContentKind!]
   creatorId: ID
+  """Restrict a creator filter to public pins, including when viewing another user."""
+  publicCreatorOnly: Boolean = false
   after: String
   limit: Int = 250
   sort: PinSort = NEWEST
@@ -379,6 +381,7 @@ input MyPinsInput {
 Input for requesting media upload URL
 """
 input RequestMediaUploadInput {
+  idempotencyKey: String
   kind: MediaKind!
   fileName: String!
   contentType: String!
@@ -432,6 +435,7 @@ input CreatePinContentInput {
 Input for creating a new pin
 """
 input CreatePinInput {
+  idempotencyKey: String
   coordinate: GeoPointInput!
   categoryId: ID!
   title: String
@@ -479,6 +483,12 @@ type Query {
   Get current user's profile (lazily created from JWT on first call)
   """
   me: UserProfile @auth
+
+  """Get a public profile."""
+  userProfile(id: ID!): UserProfile @auth
+
+  """List profile pins. Other profiles show public pins only."""
+  profilePins(userId: ID!, input: MyPinsInput): PinConnection! @auth
 
   """
   Search for locations by name or address

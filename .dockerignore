@@ -1,0 +1,10 @@
+.git
+**/.env
+**/node_modules
+**/.gradle
+**/.cxx
+**/build
+**/dist
+**/coverage
+**/Pods
+**/*.apk

@@ -5,6 +5,12 @@ import { RootNavigator } from '../RootNavigator';
 import { useAuth } from '../../auth/AuthContext';
 
 jest.mock('../../auth/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('../../screens/MyPinsScreen', () => ({
+  MyPinsScreen: 'MyPinsScreen',
+}));
+jest.mock('../../screens/EditProfileScreen', () => ({
+  EditProfileScreen: 'EditProfileScreen',
+}));
 jest.mock('../../screens/MapScreen', () => ({ MapScreen: 'MapScreen' }));
 jest.mock('react-native-webview', () => ({ WebView: 'WebView' }));
 jest.mock('../../../../../ui/canopy-intro.svg', () => '<svg />');

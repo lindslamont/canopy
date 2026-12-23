@@ -1,5 +1,13 @@
+import {
+  chooseFile,
+  draftKey,
+  uploadMedia,
+  type Attachment,
+} from './uploadMedia';
+import type { ApolloError } from '@apollo/client';
 import React, { useRef, useState } from 'react';
 import {
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -16,6 +24,7 @@ import { useApolloClient } from '@apollo/client';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   CreatePinDocument,
+  type CreatePinContentInput,
   type CreatePinMutation,
   type ViewerBootstrapQuery,
 } from '../graphql/generated/graphql';
@@ -51,41 +60,88 @@ export function TextPinComposer({
   const active = categories.filter((c) => c.isActive);
   const category = active.find((c) => c.id === categoryId);
   const length = Array.from(text).length;
-  const valid = !!category && !!text.trim() && length <= 1000;
+  const [file, setFile] = useState<Attachment | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const busy = progress !== null || choosing;
+  const valid =
+    !busy && !!category && (!!text.trim() || !!file) && length <= 1000;
+  const pinRequest = useRef({ key: '', payload: '' });
+  async function pick(source: Parameters<typeof chooseFile>[0]) {
+    Keyboard.dismiss();
+    setChoosing(true);
+    setError('');
+    try {
+      const result = await chooseFile(source);
+      if (result) setFile(result);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not open the selected file.'
+      );
+    } finally {
+      setChoosing(false);
+    }
+  }
 
   async function save() {
     if (!valid || !category || sending.current) return;
     sending.current = true;
     Keyboard.dismiss();
     setError('');
-    onSaving(category.color);
+    if (file) setProgress(0);
+    else onSaving(category.color);
     try {
+      const contents: CreatePinContentInput[] = [];
+      if (file) {
+        const id = await uploadMedia(client, file, setProgress);
+        contents.push({
+          kind: file.kind,
+          text: null,
+          caption: null,
+          sortOrder: 0,
+          mediaAssetId: id,
+        });
+      }
+      if (text.trim())
+        contents.push({
+          kind: 'TEXT',
+          text,
+          caption: null,
+          sortOrder: contents.length,
+          mediaAssetId: null,
+        });
+      const input = {
+        coordinate,
+        categoryId,
+        title: title.trim() || null,
+        visibility: privatePin ? ('PRIVATE' as const) : ('PUBLIC' as const),
+        contents,
+      };
+      const payload = JSON.stringify(input);
+      if (pinRequest.current.payload !== payload)
+        pinRequest.current = { payload, key: draftKey() };
       const { data } = await client.mutate({
         mutation: CreatePinDocument,
         variables: {
-          input: {
-            coordinate,
-            categoryId,
-            title: title.trim() || null,
-            visibility: privatePin ? 'PRIVATE' : 'PUBLIC',
-            contents: [
-              {
-                kind: 'TEXT',
-                text,
-                sortOrder: 0,
-                caption: null,
-                mediaAssetId: null,
-              },
-            ],
-          },
+          input: { ...input, idempotencyKey: pinRequest.current.key },
         },
       });
       if (!data?.createPin) throw new Error();
       onSaved(data.createPin);
-    } catch {
+    } catch (err) {
       sending.current = false;
+      setProgress(null);
+      const code = (err as ApolloError).graphQLErrors?.[0]?.extensions?.code;
+      if (file && code === 'UPLOAD_EXPIRED')
+        setFile({ ...file, key: draftKey() });
       setError(
-        'Could not save this pin. Check your connection and category, then try again.'
+        code === 'UPLOAD_EXPIRED'
+          ? 'Upload expired. Retry to start a new upload.'
+          : code === 'RATE_LIMITED'
+            ? 'Upload limit reached. Try again in one minute.'
+            : code === 'BAD_USER_INPUT' || code === 'PAYLOAD_TOO_LARGE'
+              ? (err as ApolloError).graphQLErrors[0].message
+              : 'Could not save this pin. Check your connection and retry.'
       );
       onSaving(null);
     }
@@ -96,7 +152,7 @@ export function TextPinComposer({
       transparent
       visible={!saving}
       animationType="slide"
-      onRequestClose={onCancel}
+      onRequestClose={busy ? () => undefined : onCancel}
     >
       <KeyboardAvoidingView
         style={styles.overlay}
@@ -110,6 +166,7 @@ export function TextPinComposer({
               New pin
             </Text>
             <Pressable
+              disabled={busy}
               onPress={onCancel}
               accessibilityRole="button"
               hitSlop={10}
@@ -118,10 +175,12 @@ export function TextPinComposer({
             </Pressable>
           </View>
           <ScrollView
+            pointerEvents={busy ? 'none' : 'auto'}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.fields}
           >
             <TextInput
+              editable={!busy}
               accessibilityLabel="Pin title"
               placeholder="Title (optional)"
               value={title}
@@ -166,9 +225,67 @@ export function TextPinComposer({
                 )}
               </View>
             )}
+            {file ? (
+              <View style={styles.file}>
+                {file.kind === 'IMAGE' && (
+                  <Image source={{ uri: file.uri }} style={styles.preview} />
+                )}
+                <Text style={styles.fileName} numberOfLines={2}>
+                  {file.name}
+                </Text>
+                {!busy && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setFile(null);
+                      setError('');
+                    }}
+                  >
+                    <Text style={type.body}>Remove</Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : (
+              <View style={styles.row}>
+                {(['Camera', 'Library', 'Files'] as const).map((source) => (
+                  <Pressable
+                    key={source}
+                    accessibilityRole="button"
+                    disabled={busy}
+                    style={styles.picker}
+                    onPress={() => pick(source)}
+                  >
+                    <Text style={type.body}>{source}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {progress !== null && (
+              <View
+                accessibilityRole="progressbar"
+                accessibilityValue={{ min: 0, max: 100, now: progress }}
+              >
+                <Text style={type.body}>
+                  {progress === 100
+                    ? 'Saving pin...'
+                    : 'Uploading ' + progress + '%'}
+                </Text>
+                <View style={styles.track}>
+                  <View
+                    style={[
+                      styles.bar,
+                      { width: (progress + '%') as `${number}%` },
+                    ]}
+                  />
+                </View>
+              </View>
+            )}
             <TextInput
+              editable={!busy}
               accessibilityLabel="Note"
-              placeholder="Write a note about this place"
+              placeholder={
+                file ? 'Add a note (optional)' : 'Write a note about this place'
+              }
               multiline
               textAlignVertical="top"
               value={text}
@@ -204,7 +321,13 @@ export function TextPinComposer({
             style={[styles.save, !valid && styles.disabled]}
             onPress={save}
           >
-            <Text style={styles.saveText}>Save pin</Text>
+            <Text style={styles.saveText}>
+              {progress !== null
+                ? 'Uploading...'
+                : file && error
+                  ? 'Retry'
+                  : 'Save pin'}
+            </Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -213,6 +336,25 @@ export function TextPinComposer({
 }
 
 const styles = StyleSheet.create({
+  picker: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  preview: { width: 52, height: 52, borderRadius: 10 },
+  file: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fileName: { ...type.body, flex: 1 },
+  track: {
+    height: 6,
+    backgroundColor: colors.border,
+    borderRadius: 3,
+    overflow: 'hidden',
+    marginTop: 6,
+  },
+  bar: { height: 6, backgroundColor: colors.green },
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',

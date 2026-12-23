@@ -366,99 +366,99 @@ Incremental build-and-verify approach. Each major group ends with a Docker Compo
     - For any valid pin input, the created pin must be retrievable via `pin(id)` with matching data
     - _Requirements: 3.8_
 
-- [ ] 29. Checkpoint — Text pin creation
+- [X] 29. Checkpoint — Text pin creation
   - Run `docker compose up` and verify:
     - Plus button is visible on map
     - User can place a pin and submit a text note
     - New pin appears on map immediately after creation
 
-- [ ] 30. Content creation — media upload
-  - [ ] 30.1 Implement `requestMediaUpload` resolver
+- [X] 30. Content creation — media upload
+  - [X] 30.1 Implement `requestMediaUpload` resolver
     - Validate content type and byte size against allowed limits
     - Check upload rate limit via Redis
     - Insert `media_asset` and `upload_session` rows
     - Return short-lived signed PUT URL from MinIO
     - _Requirements: 3.3, 3.4, 3.5_
-  - [ ] 30.2 Implement `completeMediaUpload` resolver
+  - [X] 30.2 Implement `completeMediaUpload` resolver
     - Verify object exists in MinIO
     - Validate checksum when provided
     - Mark `media_asset` as `UPLOADED`
     - Expire upload session cache
     - _Requirements: 3.3, 3.4, 3.5_
-  - [ ] 30.3 Implement media upload UI in mobile app
+  - [X] 30.3 Implement media upload UI in mobile app
     - Add camera, photo library, and file picker using `react-native-image-picker`
     - Show upload progress bar during direct-to-MinIO PUT
     - Handle network interruptions with retry using idempotency key
     - Show clear error messages for files exceeding size limits
     - After `completeMediaUpload` succeeds, wire `mediaAssetId` into `CreatePin`
     - _Requirements: 3.3, 3.4, 3.5, 3.9, 3.10, 8.3_
-  - [ ]* 30.4 Write property test for media upload lifecycle
+  - [X]* 30.4 Write property test for media upload lifecycle
     - For any valid media upload, status must transition UPLOAD_REQUESTED → UPLOADED after `completeMediaUpload`
     - _Requirements: 3.3_
 
-- [ ] 31. Checkpoint — Media pin creation
+- [X] 31. Checkpoint — Media pin creation
   - Run `docker compose up` and verify:
     - User can select an image from photo library and create a pin
     - Upload progress bar is visible during upload
     - Pin with image thumbnail appears on map after creation
     - Uploaded file visible in MinIO console at `http://localhost:9001`
 
-- [ ] 32. Edit and delete pins
-  - [ ] 32.1 Implement `updatePin` mutation resolver
+- [X] 32. Edit and delete pins
+  - [X] 32.1 Implement `updatePin` mutation resolver
     - Authorize owner or admin
     - Update pin and content rows in a transaction
     - Mark replaced media as cleanup-pending
     - Invalidate relevant Redis cache keys
     - _Requirements: 6.7_
-  - [ ] 32.2 Implement `deletePin` mutation resolver
+  - [X] 32.2 Implement `deletePin` mutation resolver
     - Soft delete: set `pin.deleted_at`
     - Mark unreferenced media as cleanup-pending
     - Invalidate Redis cache keys
     - Return `deletedPinId` only
     - _Requirements: 6.7, 12.4, 12.5_
-  - [ ] 32.3 Implement `MyPins` screen
+  - [X] 32.3 Implement `MyPins` screen
     - Use `myPins` query with cursor pagination
     - Show pin grid with thumbnail, title, category, visibility badge
     - Add edit and delete actions per pin
     - _Requirements: 6.7_
-  - [ ] 32.4 Implement edit pin UI
+  - [X] 32.4 Implement edit pin UI
     - Edit sheet pre-filled with current pin data
     - Support metadata edits (title, category, visibility) and content replacement
     - Send only changed fields in `UpdatePin` mutation
     - _Requirements: 6.7_
-  - [ ]* 32.5 Write property test for soft delete
+  - [X]* 32.5 Write property test for soft delete
     - For any deleted pin, it must not appear in `pinsInBounds` or `myPins` results for non-admin users
     - _Requirements: 12.4_
 
-- [ ] 33. User profile and bio
-  - [ ] 33.1 Implement `updateMyProfile` resolver
+- [X] 33. User profile and bio
+  - [X] 33.1 Implement `updateMyProfile` resolver
     - Validate unique username, bio ≤ 500 chars, avatar ownership
     - Update `user_profile` row
     - _Requirements: 14.1, 14.2, 14.3_
-  - [ ] 33.2 Implement `ProfileScreen` in mobile app
+  - [X] 33.2 Implement `ProfileScreen` in mobile app
     - Show avatar, username, display name, bio, and pin grid
     - Load profile data via `ViewerProfile` operation (reuse `me` for own profile)
     - Load pin list separately for progressive rendering
     - Show "Edit profile" button on own profile; hide on other users' profiles
     - Show "Show on map" button on other users' profiles
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.9, 13.10, 14.4, 14.5_
-  - [ ] 33.3 Implement `EditProfileScreen`
+  - [X] 33.3 Implement `EditProfileScreen`
     - Fields: username, display name, bio (with 500-char counter), avatar picker
     - Submit via `UpdateMyProfile` mutation
     - Reflect changes immediately on profile screen
     - _Requirements: 14.1, 14.6_
-  - [ ] 33.4 Wire creator tap in `PinDetailScreen` to `ProfileScreen`
+  - [X] 33.4 Wire creator tap in `PinDetailScreen` to `ProfileScreen`
     - Tapping creator name or avatar navigates to `ProfileScreen` with that user's ID
     - _Requirements: 4.7_
-  - [ ] 33.5 Implement "Show on map" on `ProfileScreen`
+  - [X] 33.5 Implement "Show on map" on `ProfileScreen`
     - Navigates to `MapScreen` and sets `creatorId` filter to profile user's ID
     - Active filter badge shows "Pins by @username"
     - _Requirements: 4.8, 4.9, 4.10_
-  - [ ]* 33.6 Write property test for bio validation
+  - [X]* 33.6 Write property test for bio validation
     - For any bio string exceeding 500 characters, `updateMyProfile` must return a validation error
     - _Requirements: 14.3_
 
-- [ ] 34. Checkpoint — Profiles and author flow
+- [X] 34. Checkpoint — Profiles and author flow
   - Run `docker compose up` and verify:
     - User can edit their bio and see it on their profile
     - Tapping a creator on a pin detail navigates to their profile showing their bio

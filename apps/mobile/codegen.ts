@@ -7,7 +7,13 @@ const config: CodegenConfig = {
     'src/graphql/generated/graphql.ts': {
       plugins: ['typescript', 'typescript-operations', 'typed-document-node'],
       config: {
-        avoidOptionals: true,
+        // Nullable inputs can be omitted. Pin edits distinguish omission from null.
+        avoidOptionals: {
+          field: true,
+          object: true,
+          inputValue: false,
+          defaultValue: false,
+        },
         enumsAsTypes: true,
       },
     },

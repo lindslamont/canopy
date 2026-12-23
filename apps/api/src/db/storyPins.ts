@@ -1,4 +1,10 @@
+import { storeStoryPhotos } from './storyPhotos';
 import type { Pool } from 'pg';
+
+interface StoryPhoto {
+  file: string;
+  caption: string;
+}
 
 // Named landmarks are reference points, not verified sightings or trail access.
 // The tree and confluence use the author's exact coordinates.
@@ -85,7 +91,37 @@ export function readStories(markdown: string) {
       throw new Error('Missing site or category for ' + title);
     const [[latitude, longitude], color] = sites[number];
     const body = section.slice(heading.length);
-    const contents = blocks(body);
+    const matchPhoto =
+      /^\*\*Sample photo\*\* .+? \[([^\]]+)\]\((https:\/\/commons\.wikimedia\.org\/wiki\/File:([A-Za-z0-9_,.-]+\.jpg))\) (.+)$/m.exec(
+        body
+      );
+    const localPhotos: StoryPhoto[] = [];
+    const bodyWithoutLocalPhotos = body.replace(
+      /^!\[([^\]\n]+)\]\((?:<([A-Za-z0-9_. ()-]+\.jpe?g)>|([A-Za-z0-9_.-]+\.jpe?g))\)$/gm,
+      (_, caption: string, enclosedFile?: string, plainFile?: string) => {
+        const file = enclosedFile ?? plainFile;
+        if (file) localPhotos.push({ file, caption });
+        return '';
+      }
+    );
+    const originalText = blocks(bodyWithoutLocalPhotos);
+    const photos = matchPhoto
+      ? [
+          {
+            file: matchPhoto[3],
+            caption:
+              matchPhoto[1] +
+              '\n[Photo](' +
+              matchPhoto[2] +
+              ') ' +
+              matchPhoto[4],
+          },
+          ...localPhotos,
+        ]
+      : localPhotos;
+    const contents = matchPhoto
+      ? blocks(bodyWithoutLocalPhotos.replace(matchPhoto[0], ''))
+      : originalText;
     if (!contents.length) throw new Error('Empty story ' + title);
     return [
       {
@@ -97,6 +133,8 @@ export function readStories(markdown: string) {
         color,
         latitude,
         longitude,
+        photos,
+        originalText,
         contents,
       },
     ];
@@ -108,6 +146,9 @@ export function readStories(markdown: string) {
 
 export async function seedStories(pool: Pool, markdown: string) {
   const stories = readStories(markdown);
+  const photos = await storeStoryPhotos(
+    stories.flatMap((story) => story.photos.map(({ file }) => file))
+  );
   const client = await pool.connect();
   let added = 0;
   try {
@@ -146,12 +187,53 @@ export async function seedStories(pool: Pool, markdown: string) {
           story.slug,
         ]
       );
-      if (!inserted.rowCount) continue;
+      if (!inserted.rowCount && !story.photos.length) continue;
+      if (!inserted.rowCount) {
+        // Upgrade only the original text-only fixtures. Preserve customized pins.
+        const current = await client.query(
+          'SELECT c.text_body FROM pin p JOIN pin_content c ON c.pin_id=p.id WHERE p.id=$1 AND p.creator_user_id=$2 AND p.deleted_at IS NULL ORDER BY c.sort_order FOR UPDATE',
+          [story.id, creator.id]
+        );
+        const original = story.originalText;
+        if (
+          current.rows.length !== original.length ||
+          current.rows.some((row, i) => row.text_body !== original[i])
+        )
+          continue;
+        await client.query(
+          "DELETE FROM pin_content WHERE pin_id=$1 AND kind='TEXT'",
+          [story.id]
+        );
+        await client.query('UPDATE pin SET updated_at=now() WHERE id=$1', [
+          story.id,
+        ]);
+      }
+      for (const [position, { file, caption }] of story.photos.entries()) {
+        const photo = photos.get(file)!;
+        const asset = await client.query(
+          `INSERT INTO media_asset(owner_user_id,kind,status,bucket,object_key,thumbnail_object_key,content_type,byte_size,checksum_sha256)
+          VALUES ($1,'IMAGE','READY',$2,$3,$4,'image/jpeg',$5,$6)
+          ON CONFLICT (bucket,object_key) DO UPDATE SET thumbnail_object_key=EXCLUDED.thumbnail_object_key
+          WHERE media_asset.owner_user_id=EXCLUDED.owner_user_id RETURNING id`,
+          [
+            creator.id,
+            photo.bucket,
+            photo.key,
+            photo.thumbnail,
+            photo.bytes,
+            photo.checksum,
+          ]
+        );
+        await client.query(
+          "INSERT INTO pin_content(pin_id,kind,media_asset_id,caption,sort_order) VALUES($1,'IMAGE',$2,$3,$4)",
+          [story.id, asset.rows[0].id, caption, position]
+        );
+      }
       await client.query(
-        "INSERT INTO pin_content(pin_id,kind,text_body,sort_order) SELECT $1,'TEXT',body,n-1 FROM unnest($2::text[]) WITH ORDINALITY AS items(body,n)",
-        [story.id, story.contents]
+        "INSERT INTO pin_content(pin_id,kind,text_body,sort_order) SELECT $1,'TEXT',body,n-1+$3::int FROM unnest($2::text[]) WITH ORDINALITY AS items(body,n)",
+        [story.id, story.contents, story.photos.length]
       );
-      added++;
+      if (inserted.rowCount) added++;
     }
     await client.query('COMMIT');
     return added;
